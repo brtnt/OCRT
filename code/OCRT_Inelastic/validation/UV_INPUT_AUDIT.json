@@ -1,0 +1,470 @@
+{
+  "target_nm": [
+    291,
+    329
+  ],
+  "count": 39,
+  "data_root": "D:\\Claud_Cowork\\OCRT\\code\\OCRT_C\\inputs",
+  "note": "Counts are explicit spectral nodes. Value tests refer only to target nodes. Coordinate coverage is distinct from physical validation and runtime support.",
+  "tables": {
+    "tsm_ahn/astarmin_brownearth.txt": {
+      "first_nm": 290.0,
+      "last_nm": 3750.0,
+      "explicit_UV_nodes": 39,
+      "in_coordinate_range_UV_nodes": 39,
+      "UV_coefficient_min": [
+        0.2474607134915685
+      ],
+      "UV_coefficient_max": [
+        0.2834276532935818
+      ],
+      "sha256": "87b5379c36e223377223d404b30c33ab420a265c24f14feacf1364890ef7092d",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/astarmin_calcareoussand.txt": {
+      "first_nm": 290.0,
+      "last_nm": 3750.0,
+      "explicit_UV_nodes": 39,
+      "in_coordinate_range_UV_nodes": 39,
+      "UV_coefficient_min": [
+        0.05871845983065375
+      ],
+      "UV_coefficient_max": [
+        0.07131878452435857
+      ],
+      "sha256": "b836baaadabe1aa0e5a1fa67659ca05f856ca347eb3904a9c79d11b236194875",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/astarmin_redclay.txt": {
+      "first_nm": 290.0,
+      "last_nm": 3750.0,
+      "explicit_UV_nodes": 39,
+      "in_coordinate_range_UV_nodes": 39,
+      "UV_coefficient_min": [
+        0.1815206090823302
+      ],
+      "UV_coefficient_max": [
+        0.2138596275995938
+      ],
+      "sha256": "123e4e30debba6dee51f190ad561f62d5fc71224063b12cc09e90bad3d972713",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/astarmin_yellowclay.txt": {
+      "first_nm": 290.0,
+      "last_nm": 3750.0,
+      "explicit_UV_nodes": 39,
+      "in_coordinate_range_UV_nodes": 39,
+      "UV_coefficient_min": [
+        0.1321977839115525
+      ],
+      "UV_coefficient_max": [
+        0.1562927791904851
+      ],
+      "sha256": "1d2fc3a7c07c2c1eb2ee401f34b1e3bb527454a38d5b8ad96e0438010186cab1",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/bstarmin_brownearth.txt": {
+      "first_nm": 290.0,
+      "last_nm": 3750.0,
+      "explicit_UV_nodes": 39,
+      "in_coordinate_range_UV_nodes": 39,
+      "UV_coefficient_min": [
+        2.898219792773688
+      ],
+      "UV_coefficient_max": [
+        3.036419024176126
+      ],
+      "sha256": "65aa87ce753f68111c1944db578730623f48b8be43e14091bf27a77a0069e8ba",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/bstarmin_calcareoussand.txt": {
+      "first_nm": 290.0,
+      "last_nm": 3750.0,
+      "explicit_UV_nodes": 39,
+      "in_coordinate_range_UV_nodes": 39,
+      "UV_coefficient_min": [
+        5.083691258596379
+      ],
+      "UV_coefficient_max": [
+        6.243609369728319
+      ],
+      "sha256": "608c58251f44f37dea39c2cf5dd338893b5d87cdf3391bab4030f8ca5ab6bbfb",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/bstarmin_redclay.txt": {
+      "first_nm": 290.0,
+      "last_nm": 3750.0,
+      "explicit_UV_nodes": 39,
+      "in_coordinate_range_UV_nodes": 39,
+      "UV_coefficient_min": [
+        1.646543267396978
+      ],
+      "UV_coefficient_max": [
+        1.810058370045202
+      ],
+      "sha256": "6ad3b326f996947df2234369c5dbd702a8e88704057526f0bcdcfd1ff7d9d58a",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/bstarmin_yellowclay.txt": {
+      "first_nm": 290.0,
+      "last_nm": 3750.0,
+      "explicit_UV_nodes": 39,
+      "in_coordinate_range_UV_nodes": 39,
+      "UV_coefficient_min": [
+        3.053135617298408
+      ],
+      "UV_coefficient_max": [
+        3.473396044234401
+      ],
+      "sha256": "83889228368f730af061f0b716ca7148f01b0e5fc5675888b0b90aad0a0e1a64",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "water_iop/aph_ccrr_morel1988_mm01.txt": {
+      "first_nm": 300.0,
+      "last_nm": 1000.0,
+      "explicit_UV_nodes": 6,
+      "in_coordinate_range_UV_nodes": 30,
+      "UV_coefficient_min": [
+        0.0,
+        0.0,
+        0.0258972,
+        0.65
+      ],
+      "UV_coefficient_max": [
+        0.0,
+        0.0,
+        0.0326922,
+        0.65
+      ],
+      "sha256": "b7a51b5ebeab083e395abdd548a97cc1f4dd88cf874f8e0d368547ca5355af7d",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "water_iop/phyto_absorption_default.csv": {
+      "first_nm": 330.0,
+      "last_nm": 1100.0,
+      "explicit_UV_nodes": 0,
+      "in_coordinate_range_UV_nodes": 0,
+      "sha256": "58cfde5c27ed43cf3bbd8a3d9f4ea47b62541f6414647be65f5f954287c14a31",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "water_iop/psi_T_rottgers2014_OCRT.txt": {
+      "first_nm": 330.0,
+      "last_nm": 1100.0,
+      "explicit_UV_nodes": 0,
+      "in_coordinate_range_UV_nodes": 0,
+      "sha256": "9436aac66303f378caca69164b614da4b437c31d0415fe244c923fc93f8af2a7",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "water_iop/water_coef_z09_1nm.txt": {
+      "first_nm": 200.0,
+      "last_nm": 2449.0,
+      "explicit_UV_nodes": 39,
+      "in_coordinate_range_UV_nodes": 39,
+      "UV_coefficient_min": [
+        0.06946,
+        0.01582912
+      ],
+      "UV_coefficient_max": [
+        0.2076,
+        0.02767955
+      ],
+      "sha256": "f173e1a4514b653973def109a5415678afbe4f39564a7b19f94a71ef55ea0e46",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/Brown_earth_AHN.mie": {
+      "bulk": {
+        "first_nm": 290.0,
+        "last_nm": 1100.0,
+        "explicit_UV_nodes": 39,
+        "in_coordinate_range_UV_nodes": 39
+      },
+      "phase": {
+        "first_nm": 290.0,
+        "last_nm": 1100.0,
+        "explicit_UV_nodes": 39,
+        "in_coordinate_range_UV_nodes": 39
+      },
+      "angles": 631,
+      "finite_phase_components": [
+        "P11",
+        "P12",
+        "P33"
+      ],
+      "sha256": "877e8a803f6e84798844599c1d2020a8bebbf868f37a4af8b58ed914f9ee6789",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/Calcareous_sand_AHN.mie": {
+      "bulk": {
+        "first_nm": 290.0,
+        "last_nm": 1100.0,
+        "explicit_UV_nodes": 39,
+        "in_coordinate_range_UV_nodes": 39
+      },
+      "phase": {
+        "first_nm": 290.0,
+        "last_nm": 1100.0,
+        "explicit_UV_nodes": 39,
+        "in_coordinate_range_UV_nodes": 39
+      },
+      "angles": 631,
+      "finite_phase_components": [
+        "P11",
+        "P12",
+        "P33"
+      ],
+      "sha256": "3b60cddee8a3b981039b2a90ff414e85a1fc9fce97a5fd55ecf9bae0bb714e95",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/Red_clay_AHN.mie": {
+      "bulk": {
+        "first_nm": 290.0,
+        "last_nm": 1100.0,
+        "explicit_UV_nodes": 39,
+        "in_coordinate_range_UV_nodes": 39
+      },
+      "phase": {
+        "first_nm": 290.0,
+        "last_nm": 1100.0,
+        "explicit_UV_nodes": 39,
+        "in_coordinate_range_UV_nodes": 39
+      },
+      "angles": 631,
+      "finite_phase_components": [
+        "P11",
+        "P12",
+        "P33"
+      ],
+      "sha256": "2e13e1d02fbec8e9e8205503329c73fb13d2b81b7c9e99f2f801c0db30291007",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "tsm_ahn/Yellow_clay_AHN.mie": {
+      "bulk": {
+        "first_nm": 290.0,
+        "last_nm": 1100.0,
+        "explicit_UV_nodes": 39,
+        "in_coordinate_range_UV_nodes": 39
+      },
+      "phase": {
+        "first_nm": 290.0,
+        "last_nm": 1100.0,
+        "explicit_UV_nodes": 39,
+        "in_coordinate_range_UV_nodes": 39
+      },
+      "angles": 631,
+      "finite_phase_components": [
+        "P11",
+        "P12",
+        "P33"
+      ],
+      "sha256": "e6786d0013d7ad825b1503c724cd27a413064982e09ef91f32fe720732f6a63a",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "water_iop/Detritus_Stramski2001.mie": {
+      "bulk": {
+        "first_nm": 250.0,
+        "last_nm": 1100.0,
+        "explicit_UV_nodes": 39,
+        "in_coordinate_range_UV_nodes": 39
+      },
+      "phase": {
+        "first_nm": 250.0,
+        "last_nm": 1100.0,
+        "explicit_UV_nodes": 39,
+        "in_coordinate_range_UV_nodes": 39
+      },
+      "angles": 631,
+      "finite_phase_components": [
+        "P11",
+        "P12",
+        "P33"
+      ],
+      "sha256": "7a207e075093b3cb45b4363c6d695bfb7c835016decd5924b934bd92c8bdd7f5",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "xsec/xsec_ch4.dat": {
+      "first_nm": 330.0,
+      "last_nm": 1100.0,
+      "explicit_UV_nodes": 0,
+      "in_coordinate_range_UV_nodes": 0,
+      "vertical_levels": 40,
+      "sha256": "ab565b7776e14d550190e426502861ea9b849cc231218953f5ebce40c7e921bd",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "xsec/xsec_co2.dat": {
+      "first_nm": 330.0,
+      "last_nm": 1100.0,
+      "explicit_UV_nodes": 0,
+      "in_coordinate_range_UV_nodes": 0,
+      "vertical_levels": 40,
+      "sha256": "4b4852441de866d9a1d0db95e79ed282c4bb3978732bfb7160262b2ecaca0e50",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "xsec/xsec_h2o.dat": {
+      "first_nm": 330.0,
+      "last_nm": 1100.0,
+      "explicit_UV_nodes": 0,
+      "in_coordinate_range_UV_nodes": 0,
+      "vertical_levels": 40,
+      "sha256": "c6d2f8513149effb929339424d64abcee7a86f06ccb88c6d233edffda0b5e2a1",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "xsec/xsec_no2.dat": {
+      "first_nm": 330.0,
+      "last_nm": 1100.0,
+      "explicit_UV_nodes": 0,
+      "in_coordinate_range_UV_nodes": 0,
+      "vertical_levels": 40,
+      "sha256": "b04f52335bef37905201bf236edabc7d3f32895d314c6b5ba5c8ebc07e694a47",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "xsec/xsec_o2.dat": {
+      "first_nm": 330.0,
+      "last_nm": 1100.0,
+      "explicit_UV_nodes": 0,
+      "in_coordinate_range_UV_nodes": 0,
+      "vertical_levels": 40,
+      "sha256": "aa94812bd061f04649a8d592b42aa5438ce604190cbebeb0f423c2f9c51267d6",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    },
+    "xsec/xsec_o3.dat": {
+      "first_nm": 330.0,
+      "last_nm": 1100.0,
+      "explicit_UV_nodes": 0,
+      "in_coordinate_range_UV_nodes": 0,
+      "vertical_levels": 40,
+      "sha256": "39c33805a2f7fcb50a785c001caf7775253fa3819060b38145b47c0ec3b98d2d",
+      "mirrors_match_sha256": {
+        "python": true,
+        "workbench": true
+      }
+    }
+  },
+  "aerosol_axis_inventory": {
+    ".": [
+      {
+        "tables": 16,
+        "bulk_limits_nm": [
+          330.0,
+          1100.0
+        ],
+        "phase_limits_nm": [
+          330.0,
+          1100.0
+        ],
+        "bulk_explicit_UV_nodes": 0,
+        "phase_explicit_UV_nodes": 0
+      }
+    ],
+    "aerosol_ahmad2010_accurt_mie": [
+      {
+        "tables": 80,
+        "bulk_limits_nm": [
+          330.0,
+          1100.0
+        ],
+        "phase_limits_nm": [
+          330.0,
+          1100.0
+        ],
+        "bulk_explicit_UV_nodes": 0,
+        "phase_explicit_UV_nodes": 0
+      }
+    ],
+    "aerosol_ahmad2010_paper_mie": [
+      {
+        "tables": 80,
+        "bulk_limits_nm": [
+          330.0,
+          1100.0
+        ],
+        "phase_limits_nm": [
+          330.0,
+          1100.0
+        ],
+        "bulk_explicit_UV_nodes": 0,
+        "phase_explicit_UV_nodes": 0
+      }
+    ]
+  },
+  "solar_input_filename_hits": {
+    "direct_c": [],
+    "python": [],
+    "workbench": []
+  },
+  "reader_references": {
+    "OCRT_solar_normalization": "code/OCRT_C/src/main.c:2979",
+    "water_temperature_reader": "code/OCRT_C/src/rt_water_iop.c:230",
+    "water_table_outside_grid": "code/OCRT_C/src/rt_water_iop.c:199",
+    "phyto_Chl_dependence": "code/OCRT_C/src/rt_iop_organic.c:419",
+    "CDOM_absorption_law": "code/OCRT_C/src/rt_water_iop.c:401",
+    "detritus_absorption_law": "code/OCRT_C/src/rt_iop_organic.c:457",
+    "public_elastic_range": "code/OCRT_C/src/rt_spectral_contract.h:15",
+    "mineral_runtime_range": "code/OCRT_C/src/rt_iop_ahn_mineral.c:421"
+  }
+}

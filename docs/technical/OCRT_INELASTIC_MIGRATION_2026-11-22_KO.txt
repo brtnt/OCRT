@@ -1,0 +1,65 @@
+OCRT 해수 비탄성 산란 | 다른 개발 세션을 위한 코드 인계 | 2026-11-22
+
+2026-12-03 산소·수증기 1 nm 밴드 운영 반영
+직접 실행기와 초분광 실행기에서 비탄성 성분을 활성화하면 지원되는 산소·수증기 대역에서 물이탈 복사휘도와 수면 직상 하향조도를 별도 적분한다. 사용자 실행 옵션은 동일하다. 수중 여기장/방출 드라이버는 code/OCRT_C/scripts/run_inelastic.py, 적분 계산은 같은 폴더의 inelastic_band_transport.py, 고도별 기체 적분점은 inelastic_gas_bands.py를 본다. 네이티브 보조 실행기는 build/ocrt_inelastic_rt.exe, 재빌드 소스는 tools/inelastic_worker/이다. 배포에 필요한 광학두께표와 태양광 가중치는 code/OCRT_Inelastic/data/gas_bands/의 spectra.json 및 모든 npz 파일이다. 운영 실행에는 과거 검토 폴더가 필요하지 않다.
+적용 대기·기체 칼럼과 출력별 상태(gas_band_treatment)는 code/OCRT_C/docs/OCRT_HYPERSPECTRAL_MODE.md에 설명했다. 검증 보고서·771파장 CSV·배포 해시는 docs/validation/gas_band_operational_2026-12-03/, 변경 직전 원본은 backups/OCRT_GAS_BAND_OPERATIONAL_2026-12-03.zip에 있다.
+
+2026-12-03 운영 연결 갱신
+직접 실행용 code/OCRT_C/build/ocrt.exe, ocrt_x86-64-v3.exe 및 scripts/run_hyperspectral.py의 raman·cdom·chl·all을 실제 계산 경로에 연결했다. 아래 ‘현재 상태’부터는 11월 22일 검토 당시의 기록이다. 최신 사용법은 code/OCRT_C/docs/OCRT_HYPERSPECTRAL_MODE.md의 12월 3일 절을 따른다.
+
+공통 파장 계획과 물리 모듈은 code/OCRT_Inelastic, 운영 장면별 계산은 code/OCRT_C/scripts/run_inelastic.py 및 inelastic_fields.py, 네이티브 여기장 추출·방출광 전파의 빌드 자료는 code/OCRT_C/tools/inelastic_worker에 있다. 직접 실행기의 기본 none 경로는 기존 탄성 계산이다. UV 검토표와 유효 범위는 docs/validation/raman_uv_remaining_review_2026-12-02/REVIEW_KO.txt, 수온 20°C의 운영 여기 입력은 code/OCRT_C/inputs/inelastic_uv/를 본다. 이 변경의 원본 백업은 backups/OCRT_INELASTIC_OPERATIONAL_2026-12-03.zip이며 restore_manifest.json에 교체 전후 해시와 신규 파일이 표시돼 있다.
+
+
+현재 상태
+공동 작업 기준 폴더는 D:\Claud_Cowork\OCRT 이다. 아래 D: 상대경로는 모두 이 폴더를 기준으로 한다.
+운영 OCRT_C의 --inelastic 인터페이스는 필요한 파장을 계획한다. 실제 수심별 여기광에서 엽록소 형광·CDOM 형광·물 라만 광원을 만들고 수면 직상 Rrs까지 전파하는 구현은 검토본에 있다. 검토본은 한 번의 비탄성 사건 이후 방출 파장에서 일어나는 탄성 다중산란과 수면 전달을 포함한다.
+기존 입력의 이름·의미·기본값을 유지하고 신규 옵션을 추가한다. 기존 입력의 변경·삭제 및 검토본을 운영에 통합하는 단계는 사용자와 사전 협의한다.
+
+1. 운영 인터페이스와 독립 광원 모듈
+    code\OCRT_C\docs\OCRT_HYPERSPECTRAL_MODE.md
+        문서 맨 위 2026-11-21 절이 현재 인터페이스다. --inelastic none|raman|cdom|chl|all의 기본값은 none이다. 비탄성 성분과 --plan-only를 함께 주면 JSON을 반환한다. 활성 성분을 지정한 일반 실행은 현재 종료 코드 2로 끝난다.
+    code\OCRT_C\scripts\run_hyperspectral.py
+    code\OCRT_C\src\main.c
+    code\OCRT_C\src\rt_inelastic_plan.c
+        각각 초분광 실행기, C 실행기의 옵션 처리, 여기 파장 합집합 계산이다. 기존 동작과 비교할 자료는 code\OCRT_C\tests\test_hyperspectral.py 및 code\OCRT_C\validation\INELASTIC_INTERFACE_2026-11-21.json에 있다.
+    code\OCRT_Inelastic\README.md
+        분광 계획, 입력 광장의 단위·축·편광 기준, C/Python API, 빌드·검산 방법을 설명한다. Python 진입점은 ocrt_inelastic\spectral.py와 source.py(같은 패키지), C API는 native\ocrt_inelastic.h와 .c다. README 첫 단락의 범위는 독립 광원 라이브러리에 해당한다.
+    code\OCRT_Inelastic\validation\UV_INPUTS_KO.md
+        CDOM은 330–490 nm, Chl은 370–700 nm의 여기광을 준비한다. Chl 흡수 적분은 370–690 nm, PAR 적분은 400–700 nm다. 라만은 출력별로 여기 파장을 역산한다. 검토 장면의 전체 스펙트럼에서 CDOM은 330 nm부터, 라만은 381 nm부터 유효하다. 계획의 파장 포함 여부와 실제 장면 자료의 가용 범위는 따로 확인한다. 절대 태양 조도는 code\OCRT_Inelastic\data\solar\f0_tsis_1nm.txt다.
+
+2. 수면 직상 Rrs를 계산한 검토본 — 아래 순서로 읽는다
+    docs\validation\inelastic_excitation_field_review_2026-11-21\REVIEW_KO.txt
+        수심별 절대 여기광 추출, F0 정규화, 각도·Stokes 기준. 같은 폴더의 excitation_field.py 및 review\src\rt_excitation_capture.c를 본다.
+    docs\validation\inelastic_source_link_review_2026-11-21\SOURCE_LINK_KO.txt
+        여기광에서 성분별 체적광원을 생성한다. 같은 폴더의 source_link.py, fluorescence_source.py, raman_source.py가 연결부다. 형광에는 스칼라 조도를, 라만에는 방향·편광 정보를 전달한다.
+    docs\validation\inelastic_transport_review_2026-11-21\TRANSPORT_KO.txt
+        source_grid.py가 공통 물리 수심에서 광원표를 만든다. propagate_rrs.py가 review\build\ocrt.exe를 호출해 방출광을 수면까지 전파한다. C 소스는 review\src\rt_volume_source.c와 rt_volume_observation.c다. 수면 직상에서 탄성분, 비탄성 증가분, 합계 Rrs의 I·Q·U를 각각 출력한다.
+    docs\validation\inelastic_transport_review_2026-11-21\CHL_YIELD_KO.txt
+        새 Chl 광원표의 기본값은 Morrison이다. 검토용 드라이버에서 --chl-yield 0.02를 주면 상수 2%를 적용한다. 이미 만든 표를 읽으면서 수율을 생략하면 그 표에 기록된 모델을 사용한다.
+
+3. 11월 22일의 초분광 계산과 비교용 실행 파일
+    같은 PC에서 작업 소스가 있는 위치
+    C:\Users\brtnt\.codex\.chatgpt-projects\g-p-6a094eb9cacc8191a56230842d6fd1eb\development
+    공동 보관본은 package\OCRT_INELASTIC_RESULTS_AND_DATA_2026-11-22.zip 의 02_runs/ 이다. 아래 경로는 두 위치에 공통이다. ZIP 안 01_results/에는 검증 결과, 03_model/에는 운영 코드와 선별 입력이 있다.
+
+    inelastic_speed_2026-11-22/campaign.py                              전체 처리 순서(run_case)
+    inelastic_speed_2026-11-22/sources/bench_sources.py                  여기광 추출·세 성분의 광원 합산
+    inelastic_speed_2026-11-22/engine/benchmark.py                       방출 파장별 수면 Rrs 계산 호출
+    cdom_raman_overlay_2026-11-22/fields/fields.py                       편광 여기장 추출·투영
+    cdom_raman_overlay_2026-11-22/fields/L40/                            이 장면의 파장별 광학표
+    chl_delta_review_2026-11-22/backend/METHOD.txt                       전방 산란 처리·검토 실행기 설명
+    chl_delta_review_2026-11-22/backend/build_backend.py                 검토 실행기 빌드, 인접 build.json에 빌드 기록
+
+    campaign.py는 Chl 10 mg/m³, 정해진 기하·여기장·탄성 기준을 사용하는 성능 실험이다. 일반 장면용 CLI를 설계할 때는 성분 합산과 전파의 호출 순서를 참고한다. 스크립트가 로컬 절대경로, 인접 실험 폴더, 이미 계산한 결과를 참조하므로 다른 PC에서는 위치를 대조한다. 공동 폴더의 docs\validation\inelastic_speed_2026-11-22\자료설명.txt에 실행 조건과 단계별 비용이 있다.
+
+4. 이 기기에서 재현한 두 가지 확인 방법 (PowerShell)
+    운영 파장 계획
+    Set-Location 'D:\Claud_Cowork\OCRT\code\OCRT_C'
+    .\build\ocrt.exe --surface ocean --water-model ocrt --ocrt-chl 0 --ocrt-tsm 0 --ocrt-adom440 0.1 --wind-speed 3 --sza 40 --wavelength 443 --inelastic raman --plan-only
+    확인값은 여기 375–397 nm 23개, 출력 포함 24개, rt_executed=false, input_coverage=unchecked이다.
+
+    검토본에서 저장된 광원표로 685 nm 한 파장 전파
+    Set-Location 'D:\Claud_Cowork\OCRT\docs\validation\inelastic_transport_review_2026-11-21'
+    $reviewCsv = Join-Path $env:TEMP ("OCRT_migration_685_" + [guid]::NewGuid().ToString() + ".csv")
+    & 'C:\Users\brtnt\anaconda3\python.exe' -B .\propagate_rrs.py --grid .\source_tables --modes all --wavelengths 685 --water-class absorption_includes_raman_loss --emission-nodes 24 --emission-modes 2 --out $reviewCsv
+    비교 파일은 qa\rrs_24_nodes.csv이다. water_class=absorption_includes_raman_loss, mode=all, wavelength_nm=685 행에서 total_rrs_I=0.0001016620846604809 sr⁻¹, delta_rrs_I=0.000023868464812797578 sr⁻¹를 재현했다. 이 예제는 Chl 0.05 mg/m³ 검증 장면이다. 11월 22일 Chl 10 성능 장면과 구분한다.

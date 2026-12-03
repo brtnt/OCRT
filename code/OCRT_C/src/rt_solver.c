@@ -615,6 +615,25 @@ static void rt_options_set_ext_bottom_source(rt_options_t *o,
  *   When non-NULL and pre-allocated with consistent (m_max, n_mu), receives
  *   the diffuse BOA downward I^m, Q^m, U^m field at each positive μ_j node.
  *   No effect on the main TOA computation — bit-exact preservation when NULL. */
+/* In hybrid mode the caller evaluates the bare Fresnel term at zero depth.
+ * The two absolute transmissions therefore stay finite at grazing angles. */
+static double atm_glint_transmission_factor(const rt_ipss_t *geometry, int coupled,
+                                            double tau_sun, double tau_vertical,
+                                            double mu_sun, double mu_view) {
+    if (!geometry || tau_sun < 0.0) return 1.0;
+    if (coupled)
+        return exp(-tau_sun - rt_ipss_tau_surface_path(geometry, mu_view));
+    return exp(-(tau_sun - tau_vertical / mu_sun));
+}
+
+static int ipss_default_layers(double sza_deg, int aerosol_on)
+{
+    if (sza_deg >= 89.0) return 3200;
+    if (sza_deg >= 86.0) return 1600;
+    if (sza_deg >= 85.0) return 800;
+    return aerosol_on ? 400 : 40;
+}
+
 static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
                                     const rt_aerosol_input_t *aer,
                                     rt_result_t *out,
@@ -705,7 +724,14 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
         return RT_SOLVER_ERR_BOTTOM_SOURCE_SHAPE;
     }
     if(getenv("DBG_BOA"))fprintf(stderr,"NMUDET nreq=%d nmu=%d view=%d\n",n_mu_requested,n_mu,opts->view_as_node);
-    const int    nt    = opts->n_layers;
+    int nt = opts->n_layers;
+    if (opts->pssa && !opts->ipss_coupled) {
+        if (opts->ipss_auto_layers)
+            nt = ipss_default_layers(cs->sza_deg, aer && aer->tau_a > 0.0);
+        if (opts->verbose)
+            fprintf(stderr, "# IPSS n_layers=%d (%s), SZA=%.8g deg\n",
+                    nt, opts->ipss_auto_layers ? "automatic" : "fixed", cs->sza_deg);
+    }
     const int    dirs  = 2 * n_mu + 1;
     const size_t buf_size = (size_t)(nt + 1) * (size_t)dirs;
     /* Phase 3: when aerosol active, l_max must reach aer->L_max so that
@@ -716,6 +742,10 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
 
     rt_atm_t                  atm  = {0};
     rt_legendre_workspace_t   ws   = {0};
+    rt_ipss_t ipss_geo = {0};
+    double *reflected_beam = NULL;
+    double *I_dn_BOA_per_m = NULL, *I_per_m_grid = NULL, *Q_per_m_grid = NULL;
+    double *U_per_m_grid = NULL, *mu_v_grid = NULL;
     /* Three Stokes components × {src, primary, total} = 9 buffers. */
     double *src_i    = NULL, *src_q    = NULL, *src_u    = NULL;
     double *prim_i   = NULL, *prim_q   = NULL, *prim_u   = NULL;
@@ -741,6 +771,18 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
         atm.aer_P11_phase        = aer->P11_phase;
         atm.aer_P12_phase        = aer->P12_phase;
         atm.aer_P33_phase        = aer->P33_phase;
+    } else if (opts->ipss_coupled && tau_R == 0.0) {
+        if (rt_atm_build_extinction_grid_us62(&atm, mu_solar) != 0) {
+            rc = -1; goto cleanup;
+        }
+        /* The extinction-only builder normally serves a direct transmittance
+         * query. A polarized solve also needs the usual angular grid. */
+        atm.rm[0] = -mu_solar;
+        if (!append_view_node &&
+            (rt_uangles_init(&ocrt_uatm, n_mu) != 0 ||
+             rt_solver_fill_ring_from_uangles(&atm, &ocrt_uatm) != 0)) {
+            rc = -1; goto cleanup;
+        }
     } else {
         if (getenv("OCRT_DUMP_TAUR"))
         fprintf(stderr, "[TAUR] wl=%g tau_R=%.10f depol=%.8f\n",
@@ -761,14 +803,12 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
 
     /* PSSA 2026-07-18: apply after gas absorption finalizes h[].
      * v1.11 (2026-09-05): --pssa selects IPSS (Zhai & Hu 2022); the legacy
-     * average-secant Chapman path was DELETED from the tree.  The SOS solve
-     * therefore stays plane-parallel unconditionally, which is what Eq. (7)
-     * requires because it rescales I_pp (see rt_ipss.h). */
-    rt_ipss_t ipss_geo;
+     * average-secant Chapman path was DELETED from the tree. Atmospheric-only
+     * IPSS uses Eq. (7) on the plane-parallel solution. The coupled option
+     * treats atmospheric rays explicitly before ocean boundary exchange. */
     int ipss_ready = 0;
     double ipss_tau_dir_dn = -1.0;
-    memset(&ipss_geo, 0, sizeof(ipss_geo));
-    if (opts->pssa) {
+    if (opts->pssa || opts->ipss_coupled) {
         const int irc = rt_ipss_init_from_atm(&ipss_geo, &atm,
                                               RT_IPSS_EARTH_RADIUS_KM);
         if (irc != 0) {
@@ -778,7 +818,15 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
             rc = -1; goto cleanup;
         }
         ipss_ready = 1;
-        ipss_tau_dir_dn = rt_ipss_tau_dir_dn_boa(&ipss_geo);
+        if (opts->ipss_coupled) {
+            reflected_beam = calloc((size_t)nt + 1u, sizeof(*reflected_beam));
+            if (!reflected_beam) { rc = -1; goto cleanup; }
+            rt_ipss_column_beams(&ipss_geo, atm.ch, reflected_beam);
+            atm.hybrid_reflected_beam = reflected_beam;
+            ipss_tau_dir_dn = rt_ipss_tau_surface_path(&ipss_geo, mu_solar);
+        } else {
+            ipss_tau_dir_dn = rt_ipss_tau_dir_dn_boa(&ipss_geo);
+        }
         {   /* Diagnostic (env-gated, inert by default): dump the layer profile
              * that feeds kappa -- altitude edges, total extinction, aerosol /
              * Rayleigh scattering fractions, gas absorption -- plus the aerosol
@@ -820,8 +868,12 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
         }
         {   /* traceability: campaigns record stderr, and the bit gates compare
              * CSV outputs only, so this banner is regression-inert. */
-            static int ipss_banner = 0;
-            if (!ipss_banner) {
+            static _Thread_local int ipss_banner = 0, coupled_banner = 0;
+            if (opts->ipss_coupled && !coupled_banner) {
+                coupled_banner = 1;
+                fprintf(stderr, "# spherical=coupled atmospheric column, surface-referenced rays; "
+                                "plane-parallel ocean (Re=%.1f km)\n", ipss_geo.Re);
+            } else if (!opts->ipss_coupled && !ipss_banner) {
                 ipss_banner = 1;
                 fprintf(stderr,
                         "# spherical=ipss (Zhai & Hu 2022 JQSRT 282,108132; "
@@ -862,7 +914,7 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
     /* v1.01: capture downward-at-BOA intensity per Fourier mode m and per
      * quadrature node (positive μ index). Used for atmospheric diffuse
      * downward transmittance calculation. Layout: [m * n_mu + (j_pos-1)]. */
-    double *I_dn_BOA_per_m = (double*)calloc((size_t)(m_max + 1) * n_mu, sizeof(double));
+    I_dn_BOA_per_m = (double*)calloc((size_t)(m_max + 1) * n_mu, sizeof(double));
     if (!I_dn_BOA_per_m) { rc = -1; goto cleanup; }
 
     int    max_orders_seen = 0;
@@ -870,10 +922,6 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
 
     /* v1.01 LUT grid buffers: per-m sampled values at each vza grid point.
      * Layout: [m * n_vza + iv]. Allocated only when lut_out != NULL. */
-    double *I_per_m_grid = NULL;
-    double *Q_per_m_grid = NULL;
-    double *U_per_m_grid = NULL;
-    double *mu_v_grid    = NULL;  /* cos(vza_grid) precomputed */
     if (lut_out) {
         const int n_vza_g = lut_out->n_vza;
         if (n_vza_g <= 0 || !lut_out->vza_deg || lut_out->n_raa <= 0 || !lut_out->raa_deg ||
@@ -991,6 +1039,8 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
         if (sos_rc != 0) {
             rc = -2; goto cleanup;
         }
+        if (opts->ipss_coupled)
+            rt_ipss_column_endpoints(&ipss_geo, &atm, total_i, total_q, total_u);
         out->sos_orders_per_m[m]   = sos_res.n_orders_used;
         out->sos_residual_per_m[m] = sos_res.final_residual;
         if (sos_res.n_orders_used > max_orders_seen)
@@ -1082,7 +1132,8 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
         for (int jp = 1; jp <= n_mu; ++jp) {
             boa_export->mu_quad_pos[jp - 1] = atm.rm[+jp];
         }
-        boa_export->tau_atm_total = atm.tau_total + atm.tau_abs_total;
+        boa_export->tau_atm_total = opts->ipss_coupled ? atm.h[nt]
+            : atm.tau_total + atm.tau_abs_total;
         boa_export->mu_sun_air    = mu_solar;
     }
 
@@ -1123,7 +1174,7 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
      * ANGLE space (not per Fourier mode) because tau_sun along the line of
      * sight depends on azimuth.  The direct sunglint term below keeps its own
      * spherical slant factor. */
-    if (ipss_ready) {
+    if (ipss_ready && !opts->ipss_coupled) {
         double kappa = 1.0; int kguard = 0;
         rt_ipss_kappa(&ipss_geo, cs->vza_deg, cs->raa_deg,
                       &kappa, NULL, NULL, &kguard);
@@ -1168,11 +1219,12 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
         double rho_glint[3];
         surface_direct_sunglint_rho(mu_v, phi_v, mu_solar, phi_0,
                                      cs->wind_speed, cs->sigma_type,
-                                     cs->n_water, tau_total,
+                                     cs->n_water, opts->ipss_coupled ? 0.0 : tau_total,
                                      cs->q_convention, rho_glint);
         if (ipss_ready && ipss_tau_dir_dn >= 0.0) {
             /* exact ray-traced slant depth of the direct beam */
-            const double c_glint = exp(-(ipss_tau_dir_dn - tau_total / mu_solar));
+            const double c_glint = atm_glint_transmission_factor(&ipss_geo,
+                opts->ipss_coupled, ipss_tau_dir_dn, tau_total, mu_solar, mu_v);
             rho_glint[0] *= c_glint; rho_glint[1] *= c_glint; rho_glint[2] *= c_glint;
         }
         out->rho_I += rho_glint[0];
@@ -1239,7 +1291,9 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
         out->rho_atm_path_I = out->rho_I;
         out->rho_atm_path_Q = out->rho_Q;
         out->rho_atm_path_U = out->rho_U;
-        out->T_dir_up_view = exp(-tau_tot / ((mu_view > 0.0) ? mu_view : 1.0));
+        out->T_dir_up_view = opts->ipss_coupled
+            ? exp(-rt_ipss_tau_surface_path(&ipss_geo, mu_view))
+            : exp(-tau_tot / ((mu_view > 0.0) ? mu_view : 1.0));
         /* A solved atmosphere+surface case has no prescribed upward source at
          * BOA, so an upward atmospheric transmission cannot be inferred from
          * rho_TOA.  The former reciprocity shortcut T_diff_up=T_diff_dn was not
@@ -1259,12 +1313,13 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
             double rho_glint[3];
             surface_direct_sunglint_rho(mu_v_use, phi_v, mu_solar, phi_0,
                                          cs->wind_speed, cs->sigma_type,
-                                         cs->n_water, tau_tot,
+                                         cs->n_water, opts->ipss_coupled ? 0.0 : tau_tot,
                                          cs->q_convention, rho_glint);
             if (ipss_ready && ipss_tau_dir_dn >= 0.0) {
                 /* keep the exported diagnostic on the same footing as the
                  * glint actually folded into rho_I above */
-                const double c_glint = exp(-(ipss_tau_dir_dn - tau_tot / mu_solar));
+                const double c_glint = atm_glint_transmission_factor(&ipss_geo,
+                    opts->ipss_coupled, ipss_tau_dir_dn, tau_tot, mu_solar, mu_v_use);
                 rho_glint[0] *= c_glint; rho_glint[1] *= c_glint; rho_glint[2] *= c_glint;
             }
             out->T_sg_up_dir = rho_glint[0] * mu_solar;
@@ -1281,9 +1336,6 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
         const int n_vza_g = lut_out->n_vza;
         const int n_raa_g = lut_out->n_raa;
         const double tau_total_g = atm.h[atm.n_layers];
-        const double ipss_cglint =
-            (ipss_ready && ipss_tau_dir_dn >= 0.0)
-                ? exp(-(ipss_tau_dir_dn - tau_total_g / mu_solar)) : 1.0;
         double I_pm[33], Q_pm[33], U_pm[33];
 
         /* Case-level scalars (identical to single-case path). */
@@ -1321,6 +1373,9 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
                 U_pm[m] = U_per_m_grid[m * n_vza_g + iv];
             }
             const double mu_v_g = mu_v_grid[iv];
+            const double ipss_cglint = atm_glint_transmission_factor(
+                ipss_ready ? &ipss_geo : NULL, opts->ipss_coupled, ipss_tau_dir_dn,
+                tau_total_g, mu_solar, mu_v_g);
 
             /* Per-vza I_dn^m extraction for directional T_diff_dn. */
             double I_dn_pm[33] = {0};
@@ -1348,7 +1403,7 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
                 double rho_U_g = rt_solver_reflectance_from_intensity(U_TOA_g, mu_solar);
 
                 /* v1.11 IPSS Eq. (7) per grid direction (see rt_ipss.h). */
-                if (ipss_ready) {
+                if (ipss_ready && !opts->ipss_coupled) {
                     double kappa_g = 1.0;
                     rt_ipss_kappa(&ipss_geo, lut_out->vza_deg[iv], raa_g,
                                   &kappa_g, NULL, NULL, NULL);
@@ -1389,7 +1444,7 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
                     double rho_glint_g[3];
                     surface_direct_sunglint_rho(mu_v_use, phi_v_g, mu_solar, phi_0,
                                                  cs->wind_speed, cs->sigma_type,
-                                                 cs->n_water, tau_total_g,
+                                                 cs->n_water, opts->ipss_coupled ? 0.0 : tau_total_g,
                                                  cs->q_convention, rho_glint_g);
                     rho_glint_g[0] *= ipss_cglint;
                     rho_glint_g[1] *= ipss_cglint;
@@ -1424,6 +1479,7 @@ static int rt_solve_case_pol_impl(const rt_case_t *cs, const rt_options_t *opts,
     }
 
 cleanup:
+    free(reflected_beam);
     rt_ipss_free(&ipss_geo);
     free(I_dn_BOA_per_m);
     free(I_per_m_grid); free(Q_per_m_grid); free(U_per_m_grid); free(mu_v_grid);
@@ -3465,6 +3521,114 @@ static double ocrt_kd_with_unscattered_sky(
     return kd;
 }
 
+typedef struct {
+    double ed_air, ed_water, t_diff_hemi, t_diff_dir;
+} ipss_return_flux_t;
+
+/* W = water(beam, primary sky + T_aw R_atm T_wa W), where W is the total
+ * upwelling water field. A bottom-only atmosphere returns physical radiance
+ * in the units of its input. The water source uses units of F_water/pi. */
+static int ipss_close_ocean_boundary(
+        const rt_case_t *cs, const rt_options_t *opts, const rt_aerosol_input_t *aer,
+        const rt_water_iop_lut_t *aw, const rt_water_iop_psi_T_lut_t *psi,
+        double T_C, double salinity, double nw, double F_toa, double F_water,
+        const rt_water_rt_options_t *wo, rt_water_rt_result_t *wr,
+        double *top_I, double *top_Q, double *top_U, ipss_return_flux_t *flux) {
+    if (!wr->I_up_per_m || !wr->Q_up_per_m || !wr->U_up_per_m ||
+        !wr->mu_water_pos || !wr->w_water_pos || wr->n_mu_water_filled < 1 ||
+        !top_I || !top_Q || !top_U || !(F_water > 0.0)) return -1;
+    const int mm = opts->fourier_m_max, nwater = wo->ext_top_n;
+    rt_uangles_t air;
+    int view = -1;
+    if (rt_uangles_init(&air, wo->n_mu_water) != 0 ||
+        (opts->view_as_node && rt_uangles_add(&air, cos(cs->vza_deg*M_PI/180.0), &view) != 0))
+        return -1;
+    rt_case_t ac = *cs;
+    ac.surface = cs->wind_speed > 0.0 ? RT_SURFACE_BLACK_FRESNEL_OCEAN : RT_SURFACE_FLAT;
+    ac.n_water = nw;
+    ac.F_sun = F_toa;
+    rt_options_t ao = *opts;
+    ao.n_mu = wo->n_mu_water;
+    ao.bottom_source_only = 1;
+    ao.toa_view_per_m_I = ao.toa_view_per_m_Q = ao.toa_view_per_m_U = NULL;
+    const int na = air.n_total;
+    const size_t ashape = (size_t)(mm+1)*na, wshape = (size_t)(mm+1)*nwater;
+    double *emerging = calloc(3*ashape, sizeof(double));
+    double *primary = malloc(3*wshape*sizeof(double));
+    double *transmit = malloc((size_t)na*sizeof(double));
+    rt_atm_boa_export_t back = {0};
+    rt_aw_coupled_field_t sky = {0};
+    double *top[3] = {top_I, top_Q, top_U};
+    int rc = -1;
+    if (!emerging || !primary || !transmit ||
+        rt_atm_boa_export_alloc(&back, mm, na) != 0 ||
+        rt_aw_coupled_field_alloc(&sky, mm, nwater) != 0) goto finish;
+    for (int s=0; s<3; ++s) memcpy(primary + s*wshape, top[s], wshape*sizeof(double));
+    for (int j=0; j<na; ++j)
+        transmit[j] = surface_T_aw_coxmunk_direct(air.mu[j], nw, cs->wind_speed, cs->sigma_type);
+    rt_options_set_ext_bottom_source(&ao, emerging, emerging+ashape, emerging+2*ashape, na, mm);
+
+    for (int pass=1; pass<=opts->sos.max_iterations; ++pass) {
+        const int modes = wr->m_max_filled < mm ? wr->m_max_filled : mm;
+        if (rt_air_water_couple_water_to_atm(wr->I_up_per_m, wr->Q_up_per_m,
+                wr->U_up_per_m, wr->mu_water_pos, wr->w_water_pos, wr->n_mu_water_filled,
+                modes, nw, cs->q_convention, cs->wind_speed, cs->sigma_type, air.mu,
+                na, air.w, emerging, emerging+ashape, emerging+2*ashape) != 0) goto finish;
+        rt_result_t ar = {0};
+        if (rt_solve_case_pol_for_ocean(&ac, &ao, aer, &ar, &back) != 0) goto finish;
+        if (!ar.converged) {
+            fprintf(stderr, "coupled IPSS atmospheric return SOS did not converge (pass %d)\n", pass);
+            goto finish;
+        }
+        if (rt_air_water_couple_atm_to_water(&back, nw, cs->q_convention, wo->ext_top_mu,
+                nwater, air.w, cs->wind_speed, cs->sigma_type, &sky) != 0) goto finish;
+        /* The current total return replaces the previous one. The m=0
+         * integral includes the return exactly once in the Rrs denominator. */
+        flux->ed_air = flux->ed_water = 0.0;
+        for (int j=0; j<na; ++j) {
+            const double ed = 2.0*M_PI*air.w[j]*air.mu[j]*back.I_per_m[j];
+            flux->ed_air += ed;
+            flux->ed_water += transmit[j]*ed;
+        }
+        flux->t_diff_hemi = ar.T_diff_dn_hemi*M_PI/F_toa;
+        flux->t_diff_dir = ar.T_diff_dn_dir*M_PI/F_toa;
+        const double *returned[3] = {sky.I_inwater_per_m, sky.Q_inwater_per_m, sky.U_inwater_per_m};
+        double delta = 0.0, norm = 0.0;
+        for (int s=0; s<3; ++s) {
+            for (int m=0; m<=mm; ++m) {
+                /* Same pi azimuth shift as the original sky-to-water source. */
+                const double scale = (m % 2 ? -M_PI : M_PI)/F_water;
+                for (int j=0; j<nwater; ++j) {
+                    const size_t k = (size_t)m*nwater+j;
+                    const double next = primary[s*wshape+k] + scale*returned[s][k];
+                    if (!isfinite(next)) goto finish;
+                    delta = fmax(delta, fabs(next-top[s][k]));
+                    norm = fmax(norm, fmax(fabs(next),fabs(top[s][k])));
+                    top[s][k] = next;
+                }
+            }
+        }
+        const double rel = norm > 0.0 ? delta/norm : 0.0;
+        if (getenv("OCRT_IPSS_TRACE"))
+            fprintf(stderr, "[IPSS-return] pass=%d relative=%.9g Ed_air=%.9g Ed_water=%.9g\n",
+                    pass, rel, flux->ed_air, flux->ed_water);
+        if (delta > 0.0 && rt_water_rt_sos_pure(cs->sza_deg, cs->vza_deg, cs->raa_deg,
+                cs->wavelength_nm, T_C, salinity, nw, F_water, aw, psi, wo, wr) != 0) goto finish;
+        if (!wr->all_converged) {
+            fprintf(stderr, "coupled IPSS water SOS did not converge (pass %d)\n", pass);
+            goto finish;
+        }
+        if (rel <= opts->sos.tolerance) { rc = 0; break; }
+    }
+    if (rc != 0) fprintf(stderr, "coupled IPSS air-water boundary failed to converge in %d passes\n",
+                         opts->sos.max_iterations);
+finish:
+    rt_atm_boa_export_free(&back);
+    rt_aw_coupled_field_free(&sky);
+    free(transmit); free(primary); free(emerging);
+    return rc;
+}
+
 int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
                          const rt_water_iop_lut_t *aw_lut,
                          const rt_water_iop_psi_T_lut_t *psi_T_lut,
@@ -3490,6 +3654,7 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
     w_opts.water_input_mode = cs->water_input_mode;
     w_opts.q_convention = cs->q_convention;
     w_opts.view_as_node = cs->water_view_as_node;
+    if (opts->ipss_coupled) w_opts.bypass_grid_cache = 1;
     w_opts.view_vza_deg_list = cs->water_view_vza_list;   /* #20 */
     w_opts.n_view_vza        = cs->n_water_view_vza;
     w_opts.water_phase_kernel = cs->water_phase_kernel;  /* common: value(0)/moment(1) for all in-water paths (fixed-bulk + CCRR) */
@@ -3766,7 +3931,8 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
     }
     double ocrt_T_dir_beam = (mu_sun_air > 0 && tau_atm > 0)
         ? exp(-tau_atm / mu_sun_air) : 1.0;
-    if (opts->pssa) {
+    double coupled_T_dir_up = 1.0;
+    if (opts->pssa && !opts->ipss_coupled) {
         ocrt_T_dir_beam = ocrt_pssa_T_dir_dn_for_ocean(opts);
         /* negative = the IPSS scope guard refused this combination (see the
          * function body); abort instead of continuing with a bogus beam. */
@@ -3800,6 +3966,12 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
           else if (strcmp(e_dt, "0")  == 0) ocrt_dt_mode = 0;
           else                              ocrt_dt_mode = 1;
       } }
+    if (opts->ipss_coupled && (ocrt_dt_mode != 1 || getenv("OCRT_D3_PROD") ||
+        getenv("OCRT_FINAL_MODE_QUEUE_MODE"))) {
+        fprintf(stderr, "coupled IPSS requires the full directional boundary; "
+                        "remove legacy diffuse-source or precomputed PPA overrides\n");
+        return -1;
+    }
     double *ocrt_dt_I = NULL, *ocrt_dt_Q = NULL, *ocrt_dt_U = NULL;
     /* The diffuse-top source stores ext_top_mu as a borrowed pointer and
      * consumes it later in the same solve. Keep the quadrature arrays at
@@ -3839,7 +4011,14 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
     double  sky_above_m0_at_view = 0.0;
     /* Stage 2b step3a/b + Stage 2c: atm SOS branch executes when atmosphere
      * is present — Rayleigh OR aerosol (OR both). */
-    int atm_present = (cs->rayleigh_on || (aer && aer->tau_a > 0.0)) && tau_atm > 0.0;
+    int atm_present = (opts->ipss_coupled || cs->rayleigh_on ||
+                       (aer && aer->tau_a > 0.0)) && tau_atm > 0.0;
+    if (opts->ipss_coupled && (cs->rayleigh_on ||
+        (aer && aer->tau_a > 0.0 && aer->ssa_a > 0.0)) && opts->sos.max_iterations < 2) {
+        fprintf(stderr, "coupled IPSS needs atmospheric scattering orders beyond the "
+                        "primary source to evaluate light returning to the ocean\n");
+        return -1;
+    }
     if (atm_present) {
         rt_case_t cs_atm = *cs;
         /* B.4 Stage 2 (bb=0 sanity check 응답): atm SOS surface BC를 FLAT
@@ -3886,7 +4065,7 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
          * (node-read vs ring-read reconstruction ordering) - inside the
          * 1e-10 fastk gate, but the STRICT build stays pristine bit-wise. */
         { const char *s7e = getenv("OCRT_ATM_GRID_CACHE");
-          ocrt_s7_on = (s7e && s7e[0] && s7e[0] != '0') &&
+          ocrt_s7_on = !opts->ipss_coupled && (s7e && s7e[0] && s7e[0] != '0') &&
                        cs->water_view_vza_list && cs->n_water_view_vza >= 2 &&
                        getenv("OCRT_S7_RAA_LIST") != NULL &&
                        /* S7-D: 뷰 μ가 노드 범위 밖(연직 부근)이면 행별 폴백 */
@@ -4032,7 +4211,7 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
                  * view-as-node solution and fold only RAA. */
                 ocrt_s17a_cache_t *s17ap = &g_s17a;
                 const char *s17a_grid = getenv("OCRT_ATM_GRID_CACHE");
-                const int s17a_on = !getenv("OCRT_S17A_OFF") &&
+                const int s17a_on = !opts->ipss_coupled && !getenv("OCRT_S17A_OFF") &&
                     s17a_grid && s17a_grid[0] && s17a_grid[0] != '0' &&
                     getenv("OCRT_S7_RAA_LIST") != NULL &&
                     opts_atm.fourier_m_max >= 0 && opts_atm.fourier_m_max < 33;
@@ -4072,7 +4251,16 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
                     }
                 }
             }
+            if (opts->ipss_coupled && rc_atm == 0 && !atm_res.converged) {
+                fprintf(stderr, "coupled IPSS primary atmosphere SOS did not converge\n");
+                rc_atm = -1;
+            }
             if (rc_atm == 0) {
+                if (opts->ipss_coupled) {
+                    ocrt_T_dir_beam = atm_res.T_dir_dn;
+                    coupled_T_dir_up = atm_res.T_dir_up_view;
+                    F_sun_BOA = F_sun_TOA * ocrt_T_dir_beam;
+                }
                 if (getenv("OCRT_S6_TRACE")) {
                     double ocrt_bmax = 0.0;
                     for (int jj = 0; jj < n_mu_atm_bc; ++jj) {
@@ -4109,7 +4297,11 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
                     const double mu_crit_cone = sqrt(1.0 - 1.0/(n_w*n_w));
                     double xg[256], wg[256];
                     rt_quadrature_gauss_legendre_pos(n_mu_water, xg, wg);
-                    if (cs->wind_speed > 0.0) {
+                    if (cs->wind_speed > 0.0 || opts->ipss_coupled) {
+                        /* The coupled fixed point injects the sky directly on
+                         * the water solver ordinates. For a flat interface the
+                         * Fresnel operator then supplies the required zeros
+                         * outside Snell's window, including on each return. */
                         /* [FIX-SKY-EDLU 2026-06-28] rough sea surface transmits skylight
                          * BELOW the flat critical angle (sub-cone leak, mu_w<mu_crit),
                          * which the air-side Ed(0-) integral includes.  Sample the FULL
@@ -4586,6 +4778,14 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
             rt_atm_boa_export_free(&boa);
         }
     }
+    if (opts->ipss_coupled && atm_present &&
+        (!atm_branch_executed || !w_opts.ext_top_I || !ocrt_dt_Q || !ocrt_dt_U)) {
+        free(ocrt_dt_I); free(ocrt_dt_Q); free(ocrt_dt_U);
+        free(sky_up_I_m0); free(sky_up_Q_m0); free(sky_up_U_m0);
+        free(sky_mu_pos); free(sky_w_pos);
+        fprintf(stderr, "coupled IPSS could not construct the directional sky boundary\n");
+        return -1;
+    }
 
     /* [v1.04+xsec_norm_cli+2, 2026-05-24] BUG-WRT-001 fix (옵션 A):
      *   F_sun_water = F_sun_BOA · μ_air · T_aw_flux / μ_water
@@ -4691,7 +4891,7 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
     const double *d3p_dI = NULL, *d3p_dQ = NULL, *d3p_dU = NULL;
     int d3p_map[64];
     int    d3p_dn = 0, d3p_dm = 0;
-    { const char *pp = getenv("OCRT_D3_PROD");
+    { const char *pp = opts->ipss_coupled ? NULL : getenv("OCRT_D3_PROD");
       if (pp && pp[0] && w_opts.ext_top_I && w_opts.ext_top_mu && w_opts.ext_top_n > 0) {
         FILE *fi = fopen(pp, "rb");
         if (fi) {
@@ -4758,6 +4958,21 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
                                     cs->wavelength_nm,
                                     T_C, S_gkg, n_w, F_sun_water,
                                     aw_lut, psi_T_lut, &w_opts, &w_res);
+    if (rc == 0 && opts->ipss_coupled && (!w_res.all_converged ||
+        (w_res.b_total_used > 0.0 && w_opts.max_iterations < 2))) {
+        fprintf(stderr, "coupled IPSS requires a converged multiple-scattering water solution\n");
+        rc = -1;
+    }
+    if (rc == 0 && opts->ipss_coupled && atm_present) {
+        ipss_return_flux_t returned = {0};
+        rc = ipss_close_ocean_boundary(cs, opts, aer, aw_lut, psi_T_lut,
+            T_C, S_gkg, n_w, F_sun_TOA, F_sun_water, &w_opts, &w_res,
+            ocrt_dt_I, ocrt_dt_Q, ocrt_dt_U, &returned);
+        Ed_diff_BOA_air += returned.ed_air;
+        Ed_diff_water_from_atm += returned.ed_water;
+        atm_T_diff_dn_hemi_cache += returned.t_diff_hemi;
+        atm_T_diff_dn_dir_cache += returned.t_diff_dir;
+    }
     double Kd_0minus_total = w_res.Kd_0minus;
     OCRT_S6T("[S6T]  direct end rc=%d t=%.4f\n", rc, ocrt_s6_now()-ocrt_s6_t0);
     if (d3p_on && rc == 0) {
@@ -4852,6 +5067,13 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
     free(d3p_mu); free(d3p_w); free(d3p_Ed); free(d3p_RB);
     if (rc != 0) {
         fprintf(stderr, "[B.4] rt_water_rt_sos_pure FAIL rc=%d\n", rc);
+        free(w_res.I_up_per_m); free(w_res.Q_up_per_m); free(w_res.U_up_per_m);
+        free(w_res.mu_water_pos); free(w_res.w_water_pos);
+        free(w_res.I_view_per_m); free(w_res.Q_view_per_m); free(w_res.U_view_per_m);
+        free(w_res.I_air_view_per_m); free(w_res.Q_air_view_per_m); free(w_res.U_air_view_per_m);
+        free(ocrt_dt_I); free(ocrt_dt_Q); free(ocrt_dt_U);
+        free(sky_up_I_m0); free(sky_up_Q_m0); free(sky_up_U_m0);
+        free(sky_mu_pos); free(sky_w_pos);
         return rc - 1000;  /* prefix for traceability */
     }
 
@@ -5144,7 +5366,7 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
             int s7b_on = 0;
 #ifdef OCRT_FAST_KERNELS
             { const char *s7e = getenv("OCRT_ATM_GRID_CACHE");
-              s7b_on = (s7e && s7e[0] && s7e[0] != '0') &&
+              s7b_on = !opts->ipss_coupled && (s7e && s7e[0] && s7e[0] != '0') &&
                        cs->water_view_vza_list && cs->n_water_view_vza >= 2 &&
                        getenv("OCRT_S7_RAA_LIST") != NULL &&
                        /* S7-D: 연직 부근 행별 폴백 (S7 게이트와 동일 조건) */
@@ -5316,7 +5538,7 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
                             s17_h = ocrt_fnv1a_bytes(s17_h, opts_p2.ext_bottom_per_m_U,
                                                     ns17 * sizeof(double));
                     }
-                    const int s17_off = (getenv("OCRT_S17_OFF") != NULL);
+                    const int s17_off = opts->ipss_coupled || (getenv("OCRT_S17_OFF") != NULL);
                     const int s17_hit = (!s17_off && s17p->valid &&
                         s17p->vza == cs->vza_deg && s17p->sza == cs->sza_deg &&
                         s17p->wl == cs->wavelength_nm && s17p->wind == cs->wind_speed &&
@@ -5338,7 +5560,8 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
                         opts_p2.toa_view_per_m_Q = s17p->pmQ;
                         opts_p2.toa_view_per_m_U = s17p->pmU;
                     }
-                    if (rt_solve_case_pol_for_ocean(&cs_atm2, &opts_p2, aer, &atm_res2, NULL) == 0) {
+                    if (rt_solve_case_pol_for_ocean(&cs_atm2, &opts_p2, aer, &atm_res2, NULL) == 0 &&
+                        (!opts->ipss_coupled || atm_res2.converged)) {
                         if (opts_p2.toa_view_per_m_I) {
                             s17p->valid = 1; s17p->m_max = opts_p2.fourier_m_max;
                             s17p->vza = cs->vza_deg; s17p->sza = cs->sza_deg;
@@ -6308,6 +6531,10 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
     }
     free(sky_up_I_m0); free(sky_up_Q_m0); free(sky_up_U_m0); free(sky_mu_pos); free(sky_w_pos);
     sky_up_I_m0 = sky_up_Q_m0 = sky_up_U_m0 = sky_mu_pos = NULL;
+    if (opts->ipss_coupled && atm_present && !wl_rigorous_done) {
+        fprintf(stderr, "coupled IPSS water-leaving source to TOA failed or did not converge\n");
+        return -1;
+    }
 
     /* Ed_0plus_air 재정정: above-water Rrs denominator 는 air-side BOA value. */
     {
@@ -6370,7 +6597,7 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
     /* Step115A: apply exact grid/LUT final queue correction after the final
      * air-side Ed denominator is known.  The table deltas are Rrs-unit values,
      * so the radiance increment is delta_Rrs * Ed_above_air. */
-    if (ocrt_step115_grid_mode()) {
+    if (!opts->ipss_coupled && ocrt_step115_grid_mode()) {
         double gdI=0.0, gdQ=0.0, gdU=0.0;
         if (ocrt_step115_lookup_grid_delta(cs->wavelength_nm, cs->sza_deg, cs->vza_deg, cs->raa_deg,
                                            &gdI, &gdQ, &gdU)) {
@@ -6479,8 +6706,8 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
      *   고려 → Qu_above, Uu_above에는 T_dir만 적용 (T_diff에 의한 polarization
      *   mixing은 step3에서). */
     double mu_v_air_for_T = (mu_v_air > 0.0) ? mu_v_air : 1.0;
-    double T_atm_dir_up_view = (atm_branch_executed && tau_atm > 0.0) ?
-                                exp(-tau_atm / mu_v_air_for_T) : 1.0;
+    double T_atm_dir_up_view = opts->ipss_coupled ? coupled_T_dir_up :
+        ((atm_branch_executed && tau_atm > 0.0) ? exp(-tau_atm / mu_v_air_for_T) : 1.0);
     double T_atm_diff_up_fallback = 0.0;
     if (atm_branch_executed) {
         /* Retrieve T_diff_dn_hemi from atm SOS diagnostic.
@@ -6628,10 +6855,10 @@ int rt_solve_case_ocean(const rt_case_t *cs, const rt_options_t *opts,
                                    cos(cs->vza_deg * M_PI / 180.0) : 1.0;
             surface_direct_sunglint_rho(mu_v_g, phi_v_g, mu_sun_air, 0.0,
                                          cs->wind_speed, cs->sigma_type,
-                                         cs->n_water, tau_atm,
+                                         cs->n_water, opts->ipss_coupled ? 0.0 : tau_atm,
                                          cs->q_convention, rho_glint);
-            if (opts->pssa && mu_sun_air > 0.0 && tau_atm > 0.0) {
-                const double c = ocrt_T_dir_beam / exp(-tau_atm / mu_sun_air);
+            if (opts->ipss_coupled) {
+                const double c = ocrt_T_dir_beam * coupled_T_dir_up;
                 rho_glint[0] *= c; rho_glint[1] *= c; rho_glint[2] *= c;
             }
         }
@@ -6740,6 +6967,26 @@ int rt_solve_case_ocean_lut(const rt_case_t *base_cs,
         !grid->vza_deg || !grid->raa_deg || grid->n_vza < 1 || grid->n_raa < 1)
         return -1;
     if (base_cs->surface != RT_SURFACE_OCEAN) return -2;
+    if (opts->ipss_coupled) {
+        /* The planar LUT caches share interpolated angular fields and infer
+         * vertical optical depth from a plane-parallel solar transmission.
+         * Reuse the converged point solve for each requested geometry. */
+        grid->coupled_calls = grid->water_cold_solves = 0;
+        grid->water_view_calls = grid->near_nadir_exact_rows = 0;
+        for (int iv=0; iv<grid->n_vza; ++iv) {
+            rt_case_t cell = *base_cs;
+            cell.vza_deg = grid->vza_deg[iv];
+            for (int ir=0; ir<grid->n_raa; ++ir) {
+                cell.raa_deg = grid->raa_deg[ir];
+                const size_t k = (size_t)iv*grid->n_raa+ir;
+                int rc = rt_solve_case_ocean(&cell, opts, aw_lut, psi_T_lut, aer, &grid->results[k]);
+                ++grid->coupled_calls;
+                if (rc != 0) return rc;
+                ++grid->water_cold_solves;
+            }
+        }
+        return 0;
+    }
     /* Experimental source-decomposition paths alter the water solve after the
      * cache-fill call and therefore deliberately stay on the legacy driver. */
     if (getenv("OCRT_EQUIV_BEAMS") || getenv("OCRT_D3_ATMOP") ||

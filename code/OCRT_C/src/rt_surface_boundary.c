@@ -273,8 +273,10 @@ static int add_flat_reflected_beam_scattering(
         const double particle_top = atm->xdel[layer];
         const double molecular_bottom = atm->ydel[layer + 1];
         const double particle_bottom = atm->xdel[layer + 1];
-        double beam_top = surface_beam * exp(atm->h[layer] / mu_sun);
-        double beam_bottom = surface_beam * exp(+atm->h[layer + 1] / mu_sun);
+        double beam_top = atm->hybrid_reflected_beam ? atm->hybrid_reflected_beam[layer]
+            : surface_beam * exp(atm->h[layer] / mu_sun);
+        double beam_bottom = atm->hybrid_reflected_beam ? atm->hybrid_reflected_beam[layer + 1]
+            : surface_beam * exp(+atm->h[layer + 1] / mu_sun);
         double reflected_I_top = reflected_I_pp, reflected_Q_top = reflected_Q_pp;
         double reflected_I_bottom = reflected_I_pp, reflected_Q_bottom = reflected_Q_pp;
 
@@ -444,7 +446,8 @@ static int add_rough_direct_beam(
     const int directions = 2 * n_mu + 1;
     const double mu_sun = atm->mu_sun;
     const double tau_total = atm->h[n_layers];
-    const double down_transmission = exp(-tau_total / mu_sun);
+    const double down_transmission = atm->hybrid_reflected_beam
+        ? 2.0 * atm->ch[n_layers] : exp(-tau_total / mu_sun);
     const double Fourier_scale =
         ((m == 0) ? RT_F_SOLAR_PI : 0.5 * RT_F_SOLAR_PI) * mu_sun;
 

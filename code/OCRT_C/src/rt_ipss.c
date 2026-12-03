@@ -356,6 +356,84 @@ double rt_ipss_tau_dir_dn_boa(const rt_ipss_t *G)
     return isfinite(tau) ? tau : -1.0;
 }
 
+/* Slant depth in shell j along the ray starting at h0 with cosine mu.
+ * The difference of the two chord roots is rationalized for thin shells.
+ * All applications here use outward rays or their time reverse. */
+static double column_shell_tau(const rt_ipss_t *G, int j, double h0, double mu)
+{
+    const double lo = G->h_edge[j], hi = G->h_edge[j + 1];
+    const double dz = hi - lo;
+    if (mu == 1.0) return G->beta[j] * dz;
+    const double b = (G->Re + h0) * mu;
+    const double qlo = sqrt(b * b + (lo - h0) * (2.0 * G->Re + lo + h0));
+    const double qhi = sqrt(b * b + (hi - h0) * (2.0 * G->Re + hi + h0));
+    return G->beta[j] * dz * (2.0 * G->Re + lo + hi) / (qlo + qhi);
+}
+
+double rt_ipss_tau_surface_path(const rt_ipss_t *G, double mu)
+{
+    if (!G || !(mu >= 0.0 && mu <= 1.0)) return NAN;
+    double tau = 0.0;
+    for (int j = 0; j < G->nlay; ++j)
+        tau += column_shell_tau(G, j, G->h_edge[0], mu);
+    return tau;
+}
+
+void rt_ipss_column_beams(const rt_ipss_t *G, double *incident, double *reflected)
+{
+    for (int level = 0; level <= G->nlay; ++level) {
+        const int origin = G->nlay - level;
+        double tau = 0.0;
+        for (int j = origin; j < G->nlay; ++j)
+            tau += column_shell_tau(G, j, G->h_edge[origin], G->mu_sun);
+        incident[level] = 0.5 * exp(-tau);
+    }
+    double tau_up = 0.0;
+    reflected[G->nlay] = incident[G->nlay];
+    for (int j = 0; j < G->nlay; ++j) {
+        tau_up += column_shell_tau(G, j, G->h_edge[0], G->mu_sun);
+        reflected[G->nlay - j - 1] = incident[G->nlay] * exp(-tau_up);
+    }
+}
+
+void rt_ipss_column_endpoints(const rt_ipss_t *G, const rt_atm_t *atm,
+                              double *I, double *Q, double *U)
+{
+    const int n = atm->n_mu, nt = G->nlay, stride = 2 * n + 1;
+    double *fields[] = {I, Q, U};
+    for (int jp = 1; jp <= n; ++jp) {
+        const double mu = atm->rm[jp];
+        if (mu == 1.0) continue; /* Exactly the same vertical segments. */
+        /* Correct deviations from the solved PPA field. For a homogeneous
+         * effective layer source S, Lout=Tpp*Lin+(1-Tpp)*S. Replacing Tpp
+         * by Ts gives dLout=Ts*dLin+(Ts-Tpp)/(1-Tpp)*(Lin-Lout).
+         * Using layer differences avoids dividing two small source terms.
+         * The upgoing recursion visits the shells from the surface. For the
+         * downwelling endpoint, weight each shell by its transmission to BOA. */
+        double up[3] = {0}, dn[3] = {0};
+        double to_surface = 1.0;
+        for (int j = 0; j < nt; ++j) {
+            if (G->beta[j] == 0.0) continue;
+            const double tau_pp = G->beta[j] * (G->h_edge[j+1] - G->h_edge[j]) / mu;
+            const double tau_s = column_shell_tau(G, j, G->h_edge[0], mu);
+            const double T = exp(-tau_s);
+            const double weight = T * expm1(tau_s - tau_pp) / expm1(-tau_pp);
+            const size_t lo = (size_t)(nt - j) * (size_t)stride + n;
+            const size_t hi = lo - stride;
+            for (int c = 0; c < 3; ++c) {
+                const double *L = fields[c];
+                up[c] = T * up[c] + weight * (L[lo + jp] - L[hi + jp]);
+                dn[c] += to_surface * weight * (L[hi - jp] - L[lo - jp]);
+            }
+            to_surface *= T;
+        }
+        for (int c = 0; c < 3; ++c) {
+            fields[c][n + jp] += up[c];
+            fields[c][(size_t)nt * stride + n - jp] += dn[c];
+        }
+    }
+}
+
 /* ---------------------------------------------------------------------------
  * Gauss-Legendre nodes (Newton on Legendre polynomials).
  * ------------------------------------------------------------------------- */

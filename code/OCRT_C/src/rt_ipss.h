@@ -239,6 +239,17 @@ double rt_ipss_single_scatter_pp(const rt_ipss_t *G, double vza_deg);
  * Returns a negative value if the point is not illuminated. */
 double rt_ipss_tau_dir_dn_boa(const rt_ipss_t *G);
 
+/* Coupled mode uses angles at the surface pixel. The column Sun profile
+ * drives the SOS source at all atmospheric levels. Both beam arrays [nlay+1]
+ * are in OCRT order (TOA first) and include its Fourier factor of one half. */
+double rt_ipss_tau_surface_path(const rt_ipss_t *G, double mu);
+void rt_ipss_column_beams(const rt_ipss_t *G, double *incident, double *reflected);
+
+/* Reintegrate the layer-effective SOS sources on the final atmospheric
+ * path. Update only the TOA-up and BOA-down rows of each Fourier Stokes field. */
+void rt_ipss_column_endpoints(const rt_ipss_t *G, const rt_atm_t *atm,
+                              double *I, double *Q, double *U);
+
 /* Geometry primitives (exposed for the G-I0 gate against the Python oracle). */
 int    rt_ipss_ray_segments(const rt_ipss_t *G, const double r0[3],
                             const double u[3], double *seg, int *hit_ground);

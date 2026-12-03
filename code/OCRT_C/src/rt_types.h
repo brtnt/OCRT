@@ -220,7 +220,11 @@ typedef struct {
 
     /* Layer arrays [n_layers + 1] (level-wise, k = 0..nt). */
     double *h;              /* cumulative tau at level k from TOA (incl. gas absorption if applied) */
-    double *ch;             /* exp(-h[k]/mu_sun) / 2  (note /2 factor) */
+    double *ch;             /* half the direct-beam transmission at level k */
+    /* Borrowed in the coupled spherical-atmosphere solve only. Half the
+     * dimensionless direct transmission for Sun -> surface -> level k before
+     * Fresnel reflection; k=0 at TOA. Owned by the atmospheric solve. */
+    const double *hybrid_reflected_beam;
     double *xdel;           /* aerosol fraction (=0 in Phase 1) */
     double *ydel;           /* Rayleigh fraction (=1 in Phase 1) */
 
@@ -751,6 +755,11 @@ typedef struct {
      * to fold the raa axis of grid batches.  NULL (default) = inert. */
     double *toa_view_per_m_I; double *toa_view_per_m_Q; double *toa_view_per_m_U;
 
+    /* Coupled spherical atmospheric paths and a locally plane-parallel water column. */
+    int ipss_coupled;
+    /* Opt in to the basic IPSS solar-zenith grid when no layer count was
+     * requested. Zero preserves the caller's n_layers, including 40 or 400. */
+    int ipss_auto_layers;
 } rt_options_t;
 
 /* Defaults — keep in sync with main.c argument parsing.

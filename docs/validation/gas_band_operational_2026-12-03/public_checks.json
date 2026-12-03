@@ -1,0 +1,20 @@
+{
+  "direct": {
+    "sza": 40,
+    "nm": 761,
+    "Rrs": 0.000210434024224083,
+    "review_fast": 0.00021043402422408312,
+    "review_precise": 0.00021048937371717682,
+    "vs_fast_percent": -5.551115123125783e-14,
+    "vs_precise_percent": -0.02629562343996472,
+    "Ed": 0.15639274993735863,
+    "Ed_fast": 0.1563927499373587,
+    "n_reference": 64
+  },
+  "angular_rows": 8,
+  "matched_direct_fields": [
+    "Ed_air",
+    "total_rrs_IQU",
+    "Lu_air_IQU"
+  ]
+}

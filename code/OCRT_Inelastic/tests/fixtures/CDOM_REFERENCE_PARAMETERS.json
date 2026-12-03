@@ -1,0 +1,87 @@
+{
+  "description": "Numerical parameter transcription only; not an OCRT implementation or validated new model.",
+  "source_file": "src/core/rttype_sos_rao_dg.f90",
+  "source_sha256": "6ce19c51347e90be406018306a79ac217d59efc14dd5cd7b8824108a57294c9b",
+  "references": [
+    "https://doi.org/10.1364/OE.25.00A223"
+  ],
+  "nominal_excitation_support_nm": [
+    310,
+    490
+  ],
+  "published_2017_effective_excitation_support_nm": [
+    350,
+    490
+  ],
+  "public_source_excitation_support_nm": [
+    300,
+    490
+  ],
+  "ocrt_proposed_excitation_support_nm": [
+    330,
+    490
+  ],
+  "excitation_wavelength_nm": [
+    310.0,
+    330.0,
+    350.0,
+    370.0,
+    390.0,
+    410.0,
+    430.0,
+    450.0,
+    470.0,
+    490.0
+  ],
+  "A0_units": "nm^-1",
+  "A1_A2_units": "dimensionless",
+  "B1_B2_units": "nm^-1",
+  "samples": {
+    "FA7": {
+      "weight": 0.9,
+      "A0": [
+        5.18e-05,
+        6.34e-05,
+        8e-05,
+        9.89e-05,
+        9.39e-05,
+        0.0001048,
+        0.0001259,
+        0.0001348,
+        0.0001361,
+        9.27e-05
+      ],
+      "A1": 0.47,
+      "A2": 0.407,
+      "B1": 0.0008077,
+      "B2": -0.000457
+    },
+    "HA6": {
+      "weight": 0.1,
+      "A0": [
+        5.77e-05,
+        6.86e-05,
+        7.27e-05,
+        8.37e-05,
+        7.08e-05,
+        7.8e-05,
+        8.9e-05,
+        9.3e-05,
+        8.41e-05,
+        6.68e-05
+      ],
+      "A1": 0.447,
+      "A2": 0.417,
+      "B1": 0.0008594,
+      "B2": -0.000464
+    }
+  },
+  "notes": [
+    "The 0.9 and 0.1 weights are effective quantum-efficiency mixture weights in the inspected source, not established CDOM mass fractions.",
+    "A0 is already an absolute spectral quantum-efficiency amplitude. Do not normalize each emission curve to unit area or multiply by another default total quantum yield.",
+    "Source Func_UVIP3P(...,ORDER=2) picks three knots; the UVIP3P ND=3 branch is quadratic interpolation, with linear extrapolation. Global out-of-range wrapper extrapolates one knot interval then clamps.",
+    "The source sets a 300-nm excitation lower bound but A0 knots start at 310 nm. Proposed OCRT 330-nm lower bound requires no A0 extrapolation.",
+    "No emission-side Stokes gate is applied inside FFLRfuncjEXCAL. A new lambda_em>=lambda_ex mask would alter the reference model.",
+    "The paper sample labels differ from code sample labels outside the two active default samples. Preserve exact source values; do not silently repair unused suspicious coefficients."
+  ]
+}

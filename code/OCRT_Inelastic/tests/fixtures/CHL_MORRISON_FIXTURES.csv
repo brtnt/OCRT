@@ -1,0 +1,9 @@
+PAR_scalar_umol_photons_m2_s,phi_min,phi_max,Ek_umol_photons_m2_s,Et_umol_photons_m2_s,qI,quantum_yield,status
+0,0.03,0.09,55,634,0.35,0.010499999999999999,analytic_fixture_not_RT_result
+10,0.03,0.09,55,634,0.35,0.013772238784074901,analytic_fixture_not_RT_result
+55,0.03,0.09,55,634,0.35,0.021799000582877887,analytic_fixture_not_RT_result
+100,0.03,0.09,55,634,0.35,0.023992230394539914,analytic_fixture_not_RT_result
+500,0.03,0.09,55,634,0.35,0.014314440976041785,analytic_fixture_not_RT_result
+634,0.03,0.09,55,634,0.35,0.011588126242697666,analytic_fixture_not_RT_result
+1000,0.03,0.09,55,634,0.35,0.006505841535736843,analytic_fixture_not_RT_result
+2000,0.03,0.09,55,634,0.35,0.0013436817398326333,analytic_fixture_not_RT_result

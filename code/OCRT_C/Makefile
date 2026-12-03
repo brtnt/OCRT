@@ -3,6 +3,7 @@ CC=gcc
 CFLAGS=-std=c11 -O3 -march=cascadelake -ffp-contract=fast -fassociative-math -fno-signed-zeros -fno-trapping-math -DOCRT_FAST_KERNELS -fopenmp -Isrc
 SRC:=$(shell find src -name '*.c')
 all: build/ocrt
+build/ocrt: src/rt_inelastic_plan.h src/rt_inelastic_plan_limits.inc
 build/ocrt: $(SRC)
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(SRC) -o $@ -lm

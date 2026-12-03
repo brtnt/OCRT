@@ -324,3 +324,8 @@ patches·매니페스트), `code/OCRT_Python`(코드·문서·테스트·소형 
 5. 옵션 재분류(production/advanced/debug), 상태 문서 §1–§13 의 미결 과학 게이트(raw FR631 convergence
    freeze, coupled-LUT state 복구, Rrs-Q 참조물리 정합, Chl/detritus end-to-end 검증).
 6. `src/main.c` `V2_VERSION` 문자열 정리(문서 버전 체계와 일치).
+
+
+## 2026-12-03 coupled inelastic release
+
+Install data-v1 first, then apply the five versioned C hydrosol tables. See the [installation guide](../technical/OCRT_INELASTIC_INSTALL.md) and [operational comparison](../validation/gas_band_operational_2026-12-03/REVIEW_KO.md).

@@ -1,0 +1,88 @@
+{
+  "status": "FINAL_B_SELECTED_AND_VALIDATED",
+  "user_selected": "B: preserve current candidate a and phase; anchor scattering at previous operating bb550",
+  "species": {
+    "brown_earth": {
+      "c": 6.450249858513174,
+      "anchor_nm": 550,
+      "target_operating_bb550_m2_g": 0.003699744523663191,
+      "a_unchanged_sha256": "87b5379c36e223377223d404b30c33ab420a265c24f14feacf1364890ef7092d",
+      "phase_payload_unchanged_sha256": "c5385084c1134a76c544911cf2e42d1deb10ff08dd734e71995abfff7bc551a1",
+      "final_b550_m2_g": 1.8030001577057264,
+      "final_a550_m2_g": 0.06552290657347246,
+      "g_and_normalized_scattering_tokens_preserved": true
+    },
+    "yellow_clay": {
+      "c": 7.982569520042032,
+      "anchor_nm": 550,
+      "target_operating_bb550_m2_g": 0.003687054437040548,
+      "a_unchanged_sha256": "1d2fc3a7c07c2c1eb2ee401f34b1e3bb527454a38d5b8ad96e0438010186cab1",
+      "phase_payload_unchanged_sha256": "031b053a9f2a8383b26c692bc70f4f48be33d43ec0083b928a44ff93e28b6c37",
+      "final_b550_m2_g": 1.340987279285335,
+      "final_a550_m2_g": 0.01959815024158924,
+      "g_and_normalized_scattering_tokens_preserved": true
+    },
+    "red_clay": {
+      "c": 1.8020430915151766,
+      "anchor_nm": 550,
+      "target_operating_bb550_m2_g": 0.0076110929148726445,
+      "a_unchanged_sha256": "123e4e30debba6dee51f190ad561f62d5fc71224063b12cc09e90bad3d972713",
+      "phase_payload_unchanged_sha256": "6f7063a93693762e8d8401de65e6508bdbd82708ecee6cc885054bd07fa3a692",
+      "final_b550_m2_g": 0.8688510851104289,
+      "final_a550_m2_g": 0.03507282566043049,
+      "g_and_normalized_scattering_tokens_preserved": true
+    },
+    "calcareous_sand": {
+      "c": 15.443510568119073,
+      "anchor_nm": 550,
+      "target_operating_bb550_m2_g": 0.007516948417332361,
+      "a_unchanged_sha256": "b836baaadabe1aa0e5a1fa67659ca05f856ca347eb3904a9c79d11b236194875",
+      "phase_payload_unchanged_sha256": "f70b7ccdf9d3f73a3c003d2757f22007099ccd47f4c261a89a9a1a0c36d3b925",
+      "final_b550_m2_g": 1.7765542410568043,
+      "final_a550_m2_g": 0.01582574291864151,
+      "g_and_normalized_scattering_tokens_preserved": true
+    }
+  },
+  "data_range_nm": [
+    290,
+    1100
+  ],
+  "public_runtime_range_nm": [
+    330,
+    1100
+  ],
+  "phase_angle_count": 631,
+  "wavelength_spacing_nm": 1,
+  "components": [
+    "P11",
+    "P12",
+    "P33"
+  ],
+  "effective_model": "Empirical scattering amplitude correction applied to Mie phase; not an unchanged single homogeneous Mie material",
+  "source_unscaled_staging_sha256": "9b6af33e4bf6d9f1c12fa9814157cc4f6c0a56da9b90240e44ab815cd20a51b5",
+  "source_baseline_provenance_sha256": "19db435fc6772e0d2fa4a4220240c070d7467b7011fe63fcecd02f9e73501194",
+  "preserved": [
+    "a*",
+    "P11",
+    "P12",
+    "P33",
+    "n",
+    "k",
+    "PSD",
+    "normalized spectral shapes",
+    "legacy scalar numeric rows above1100"
+  ],
+  "changed": [
+    "b* and bb* by c",
+    "extinction a+c*b",
+    "single-scattering albedo c*b/(a+c*b)",
+    "normalized extinction"
+  ],
+  "notes": [
+    "C analytic theta-linear backscatter integration defines the550anchor; Python trapezoid retains its pre-existing small discrepancy.",
+    "No wavelength-wise scaling or phase smoothing. Nonspherical results are validation only.",
+    "Brown source-fit tolerance remains partially unmet. Finite-band tangent continuation is not proven globally Kramers-Kronig causal."
+  ],
+  "user_authorized_installation": true,
+  "authorization": "User explicitly selected B, operating550bb anchor, a and phase preservation, validation then backup and replacement; core unchanged."
+}

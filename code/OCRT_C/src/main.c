@@ -33,6 +33,8 @@
 #include "rt_iop_organic.h"
 #include "rt_water_rt.h"
 #include "rt_spectral_contract.h"
+#include "rt_inelastic_plan.h"
+#include "rt_inelastic_exec.h"
 #include "rt_quadrature.h"
 #include <time.h>
 #ifdef _OPENMP
@@ -204,6 +206,10 @@ static void usage(FILE *fp, const char *prog) {
         "Geometry / spectral:\n"
         "  --sza DEG          solar zenith angle (deg) [필수]\n"
         "  --wavelength NM    wavelength in nm [필수, 330..1100]\n"
+        "  --inelastic MODE   none (기본) | raman | cdom | chl | all. 필수 여기 파장을 자동 추가\n"
+        "  --plan-only        단일 장면의 분광 계획만 JSON으로 표시\n"
+        "  --chl-yield Y      엽록소 형광의 상수 양자수율(0..1). 생략하면 Morrison 모델\n"
+        "  --inelastic-depth M   비탄성 계산의 공통 수심(m), 기본 30 m\n"
         "  --vza DEG          view zenith angle (deg, 단일 기하 모드)\n"
         "  --raa DEG          OCRT relative azimuth (deg): 180=direct-glint branch,\n"
         "                     0=opposite principal-plane branch (단일 기하 모드)\n"
@@ -227,6 +233,12 @@ static void usage(FILE *fp, const char *prog) {
         "                       적용 범위(Phase I): 대기 단독/흑해양 경로. 결합\n"
         "                       --water-model 실행과 함께 쓰면 fail-loud.\n"
         "                       구 평균할선 Chapman PSSA 는 v1.11 에서 삭제됐다.\n"
+        "                       기본 IPSS에서 --n-layers를 생략하면 SZA 85° 미만은\n"
+        "                       에어로졸 OFF/ON 40/400층, 85° 이상은 800층,\n"
+        "                       86° 이상은 1600층, 89° 이상 90° 미만은 3200층.\n"
+        "                       --n-layers 명시값이 우선하며 기존 고급 옵션 규칙이 적용된다.\n"
+        "  --ipss-coupled      해양 결합용 구각 대기 경로와 국소 평면평행 해수.\n"
+        "                      --surface ocean에서 선택. 기본값 OFF.\n"
         "\n"
         "Aerosol (--aod-555/--aod-865 > 0 이면 활성; 검증 프로토콜 기본 자동):\n"
         "  --mie FILE         .mie 에어로졸 모델 (aod>0 이면 필수)\n"
@@ -802,7 +814,10 @@ static int run_ocean_full_grid_batch(const char *list_csv,
              * the single-case preparation does (main ~2055).  n_water is the
              * only cs field derived from wavelength; an explicit --n-water on
              * the base CLI stays fixed across rows. */
-            if (!n_water_explicit) cs.n_water = rt_water_iop_n_real(cs.wavelength_nm);
+            if (!n_water_explicit && !opts.ipss_coupled)
+                cs.n_water = rt_water_iop_n_real(cs.wavelength_nm);
+            /* The coupled geometry uses the same interface index as an
+             * otherwise identical single run, including its default 1.34. */
         }
         if (r->has_sza)  cs.sza_deg       = r->sza;
         if (r->has_wind) cs.wind_speed    = r->wind;
@@ -1218,8 +1233,8 @@ static int run_ocean_rrs_full_grid_csv(const char *out_csv,
     const int allow_legacy_replay = allow_replay_env && allow_replay_env[0] &&
                                     strcmp(allow_replay_env, "0") != 0;
     int native_rc = -999;
-    if (native_results && !getenv("OCRT_NATIVE_COUPLED_LUT_OFF")) {
-        double raa_list_fg[512];
+    double *raa_list_fg = calloc((size_t)n_raa, sizeof(*raa_list_fg));
+    if (native_results && raa_list_fg && !getenv("OCRT_NATIVE_COUPLED_LUT_OFF")) {
         for (int ir=0; ir<n_raa; ++ir) raa_list_fg[ir]=(double)ir*raa_step_deg;
         native_grid.n_vza=n_vza; native_grid.vza_deg=vza_list_fg;
         native_grid.n_raa=n_raa; native_grid.raa_deg=raa_list_fg;
@@ -1229,13 +1244,17 @@ static int run_ocean_rrs_full_grid_csv(const char *out_csv,
                                           aer_fg_ptr, &native_grid);
         if (native_rc==0) {
             native_ok=1;
-            fprintf(stderr,"[native-coupled-lut] calls=%d water_cold=%d water_views=%d exact_near_nadir=%d cells=%d replay=0\n",
+            fprintf(stderr,"[native-coupled-lut] calls=%d water_cold=%d water_views=%d exact_near_nadir=%d cells=%d %s\n",
                     native_grid.coupled_calls,native_grid.water_cold_solves,
-                    native_grid.water_view_calls,native_grid.near_nadir_exact_rows,n_vza*n_raa);
+                    native_grid.water_view_calls,native_grid.near_nadir_exact_rows,n_vza*n_raa,
+                    base_opts->ipss_coupled ? "method=coupled-point-per-geometry" : "replay=0");
         }
     }
-    if (!native_ok && !allow_legacy_replay) {
-        fprintf(stderr,
+    free(raa_list_fg);
+    if (!native_ok && (base_opts->ipss_coupled || !allow_legacy_replay)) {
+        if (base_opts->ipss_coupled)
+            fprintf(stderr, "error: geometry-resolved IPSS ocean grid failed (rc=%d)\n", native_rc);
+        else fprintf(stderr,
                 "error: all-view coupled LUT is required (rc=%d).  Per-cell VZA/RAA "
                 "solver replay is prohibited by the OCRT execution contract.\n"
                 "  Diagnostic-only override: OCRT_ALLOW_LEGACY_CELL_REPLAY=1\n",
@@ -1641,6 +1660,10 @@ static int run_ccrr_compare_csv(const char *in_csv, const char *out_csv,
  *   생성기    : mie_generator/vrt_solver --mie-gen X.inp out.mie --dtheta 0.5
  *               (.inp 원본 세트는 v1.09 패키지에 부재 -- MANIFEST 참조)
  *
+ * 2026-11-21: --inelastic none|raman|cdom|chl|all, --plan-only 추가.
+ * 단일 장면에서 요청 출력을 보존하고 여기 파장을 자동 계획한다.
+ * 양의 성분 선택 시 RT 결합 전까지 실제 실행은 오류 종료한다.
+ *
  * 유지보수 규칙: 옵션/게이트/골든 값을 바꾸면 이 블록과 --help,
  * docs/OCRT_USAGE 를 같은 커밋에서 갱신한다.  주석 안에 별표+슬래시 연쇄를
  * 쓰지 말 것(블록이 조기 종료된다 -- v1.09 세션 실사고).
@@ -1824,6 +1847,7 @@ static int ocrt_organic_init_for_run(const char *argv0,
 
 int main(int argc, char **argv) {
     rt_options_t opts = rt_options_default();
+    int sos_order_cap_given = 0;
     rt_case_t    cs   = {0};
     cs.surface     = RT_SURFACE_BLACK;
     cs.pressure_hpa = 1013.25;  /* standard atmosphere => Rayleigh present by default. */
@@ -1965,6 +1989,10 @@ int main(int argc, char **argv) {
     const char *ccrr_compare_out = NULL;
 
     int have_sza = 0, have_vza = 0, have_raa = 0, have_wl = 0;
+    const char *inelastic_name = "none";
+    int inelastic_process = RT_INELASTIC_NONE, inelastic_plan_only = 0;
+    int inelastic_yield_given = 0;
+    int inelastic_depth_given = 0;
     int have_vza_step = 0, have_raa_step = 0;   /* M2: 격자 간격 명시 여부 */
     int single_mode_flag = 0;                   /* M2 잔재.  2026-07-15 --view-as-node 삭제로
                                                  * 항상 0 이나, 모드 판정식의 형태 보존을 위해
@@ -1997,6 +2025,31 @@ int main(int argc, char **argv) {
             cs.vza_deg = next_double(argc, argv, &i, a); have_vza = 1;
         } else if (!strcmp(a, "--raa")) {
             cs.raa_deg = next_double(argc, argv, &i, a); have_raa = 1;
+        } else if (!strcmp(a, "--inelastic")) {
+            inelastic_name = next_str(argc, argv, &i, a);
+            inelastic_process = rt_inelastic_process(inelastic_name);
+            if (inelastic_process < 0) {
+                fprintf(stderr, "error: --inelastic expects none, raman, cdom, chl, or all\n");
+                return 2;
+            }
+        } else if (!strcmp(a, "--inelastic-depth")) {
+            double depth = next_double(argc, argv, &i, a);
+            if (!isfinite(depth) || depth <= 0) {
+                fprintf(stderr, "error: --inelastic-depth requires a positive depth in metres\n");
+                return 2;
+            }
+            inelastic_depth_given = 1;
+        } else if (!strcmp(a, "--chl-yield")) {
+            const char *raw = next_str(argc, argv, &i, a);
+            char *end = NULL;
+            double yield = strtod(raw, &end);
+            if (end == raw || *end || !isfinite(yield) || yield < 0 || yield > 1) {
+                fprintf(stderr, "error: --chl-yield requires a finite quantum yield in [0,1]\n");
+                return 2;
+            }
+            inelastic_yield_given = 1;
+        } else if (!strcmp(a, "--plan-only")) {
+            inelastic_plan_only = 1;
         } else if (!strcmp(a, "--wavelength")) {
             cs.wavelength_nm = next_double(argc, argv, &i, a); have_wl = 1;
         } else if (!strcmp(a, "--surface")) {
@@ -2585,6 +2638,9 @@ int main(int argc, char **argv) {
              * the legacy average-secant Chapman PSSA and its --pssa-mode
              * selector were REMOVED, so no run can land on the old path. */
             opts.pssa = 1;
+        } else if (!strcmp(a, "--ipss-coupled")) {
+            opts.ipss_coupled = 1;
+            opts.pssa = 1;
         } else if (!strcmp(a, "--pssa-mode")) {
             fprintf(stderr,
                 "error: --pssa-mode was removed in v1.11.  IPSS "
@@ -2811,6 +2867,7 @@ int main(int argc, char **argv) {
             }
             else { fprintf(stderr, "error: unknown integration-method '%s' (use linear|constant)\n", s); return 2; }
         } else if (!strcmp(a, "--sos-max-orders")) {
+            sos_order_cap_given = 1;
             opts.sos.max_iterations = next_int(argc, argv, &i, a);
             if (opts.sos.max_iterations != 20 && !ocrt_advanced_on()) {
                 fprintf(stderr, "error: --sos-max-orders %d differs from the validated default 20 "
@@ -2879,6 +2936,20 @@ int main(int argc, char **argv) {
             fprintf(stderr, "error: unknown argument '%s' (try --help)\n", a);
             return 2;
         }
+    }
+
+    /* Multiple-scattering convergence at short wavelengths can require more
+     * than the atmospheric-only default. This is an upper bound; each mode
+     * still stops as soon as the requested residual is reached. */
+    if (opts.ipss_coupled && !sos_order_cap_given)
+        opts.sos.max_iterations = 60;
+    if (opts.ipss_coupled && cs.surface != RT_SURFACE_OCEAN && !ccrr_compare_in) {
+        fprintf(stderr, "error: --ipss-coupled requires --surface ocean\n");
+        return 2;
+    }
+    if (opts.ipss_coupled && batch_in) {
+        fprintf(stderr, "error: --batch uses the atmospheric solver; use --batch-full-grid for coupled ocean cases\n");
+        return 2;
     }
 
     /* Public water-input contract (OCRT v1.1 release).
@@ -3127,6 +3198,40 @@ int main(int argc, char **argv) {
         return 2;
     }
 
+    if (inelastic_depth_given && inelastic_process == RT_INELASTIC_NONE) {
+        fprintf(stderr, "error: --inelastic-depth requires an active --inelastic mode\n");
+        return 2;
+    }
+    if (inelastic_yield_given && !(inelastic_process & RT_INELASTIC_CHL)) {
+        fprintf(stderr, "error: --chl-yield requires --inelastic chl or all\n");
+        return 2;
+    }
+    if (inelastic_process != RT_INELASTIC_NONE || inelastic_plan_only) {
+        if (batch_in || batch_full_grid_in || ccrr_compare_in) {
+            fprintf(stderr, "error: wavelength planning requires one scene; use the hyperspectral driver for several output wavelengths\n");
+            return 2;
+        }
+        if (!have_wl || !have_sza || !have_surface) {
+            fprintf(stderr, "error: wavelength planning requires --wavelength, --sza and --surface\n");
+            return 2;
+        }
+        if (!have_wind && (cs.surface == RT_SURFACE_OCEAN || cs.surface == RT_SURFACE_BLACK_FRESNEL_OCEAN)) {
+            fprintf(stderr, "error: --wind-speed is required for an ocean or Fresnel scene\n");
+            return 2;
+        }
+        if (have_vza != have_raa || (have_vza && (lut_mode || have_vza_step || have_raa_step))) {
+            fprintf(stderr, "error: choose paired --vza/--raa or an angular LUT grid\n");
+            return 2;
+        }
+        if (inelastic_plan_only)
+            return rt_inelastic_preview(inelastic_name, inelastic_process, cs.wavelength_nm, 1);
+        if (!isfinite(cs.wavelength_nm) || cs.wavelength_nm < 330.0 || cs.wavelength_nm > 1100.0) {
+            fprintf(stderr, "error: inelastic output wavelength must be within 330-1100 nm\n");
+            return 2;
+        }
+        return rt_inelastic_exec(argc, argv);
+    }
+
     /* Positive OCRT Chl requires common phytoplankton absorption plus the
      * Stramski detritus phase. EAP phase tables are deliberately not loaded.
      * Load this read-only pair once before any parallel water solve. */
@@ -3339,9 +3444,11 @@ int main(int argc, char **argv) {
         aer_use_value_kernel = 1;
         if (opts.verbose) fprintf(stderr, "# aer-phase-kernel default dispatch: aerosol-on -> value\n");
     }
+    opts.ipss_auto_layers = !have_n_layers && opts.pssa && !opts.ipss_coupled;
     if (!have_n_layers && cs.aerosol_on) {
         opts.n_layers = 400;
-        if (opts.verbose) fprintf(stderr, "# n_layers default dispatch: aerosol-on -> 400\n");
+        if (opts.verbose && !opts.ipss_auto_layers)
+            fprintf(stderr, "# n_layers default dispatch: aerosol-on -> 400\n");
     }
     /* M2 (2026-07-14): 비에어로졸 실행의 수렴 노브 게이트 (기본값 재명시 통과). */
     if (!cs.aerosol_on && !ocrt_advanced_on()) {

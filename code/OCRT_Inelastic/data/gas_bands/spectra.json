@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "profile": "usstd76",
+  "units": {
+    "wavelength": "vacuum nm",
+    "z": "km",
+    "column": "molecules cm^-2",
+    "F0": "W m^-2 nm^-1",
+    "layer_tau": "vertical dimensionless"
+  },
+  "afgl_numeric_sha256": "f1cd0d232c38599ad8c0f9c5371e07e0b4765b3e451a5544ddd2f01468003907",
+  "spectroscopy": "HITRAN Voigt, air and self broadening, pressure shift, TIPS-2021, +/-25 cm^-1 wings. O2 line mixing and CIA omitted.",
+  "assets": {
+    "o2a": {
+      "start_nm": 747.5,
+      "end_nm": 781.5,
+      "step_nm": 0.0001,
+      "layer_count": 39,
+      "default_column_cm2": 4.506938848123251e+24,
+      "pieces": [
+        {
+          "file": "o2a_1.npz",
+          "count": 170000,
+          "sha256": "ad57a1c530528209cb4ae101ffccc25a961218498c8ef1c0c7536b1d9df65730"
+        },
+        {
+          "file": "o2a_2.npz",
+          "count": 170001,
+          "sha256": "a9e5bcee51637e362c47a51b5333b360ff23279ab59c2443f45f1eed686a01a3"
+        }
+      ]
+    },
+    "o2b": {
+      "start_nm": 683.5,
+      "end_nm": 698.5,
+      "step_nm": 0.0001,
+      "layer_count": 39,
+      "default_column_cm2": 4.506938848123251e+24,
+      "pieces": [
+        {
+          "file": "o2b_1.npz",
+          "count": 150001,
+          "sha256": "a10bb8e94492049517cb44f1831ab68ec6a893a70591039d6fcb17a822d53f50"
+        }
+      ]
+    },
+    "h2o": {
+      "start_nm": 926.5,
+      "end_nm": 958.5,
+      "step_nm": 0.0005,
+      "layer_count": 39,
+      "default_column_cm2": 4.7540132882131074e+22,
+      "pieces": [
+        {
+          "file": "h2o_1.npz",
+          "count": 64001,
+          "sha256": "7a6c29e0aa5343b30ac0515ca0438dbe790089309e932829d983338d4f0686d7"
+        }
+      ]
+    },
+    "h2o_dry": {
+      "start_nm": 934.5,
+      "end_nm": 936.5,
+      "step_nm": 0.0005,
+      "layer_count": 39,
+      "default_column_cm2": 4.7540132882131074e+22,
+      "pieces": [
+        {
+          "file": "h2o_dry_1.npz",
+          "count": 4001,
+          "sha256": "3a014d7cebca0692962cd1c50f6b41873300eabc229e82b9de88c3fe86a2de34"
+        }
+      ]
+    },
+    "h2o_humid": {
+      "start_nm": 934.5,
+      "end_nm": 936.5,
+      "step_nm": 0.0005,
+      "layer_count": 39,
+      "default_column_cm2": 4.7540132882131074e+22,
+      "pieces": [
+        {
+          "file": "h2o_humid_1.npz",
+          "count": 4001,
+          "sha256": "8c3a62bb5540866f3112a263cecf235ebf4d8412919758b1634bb13115dc0450"
+        }
+      ]
+    }
+  },
+  "raw_sha256": {
+    "afgl_usstd76.dat": "76f6199edc7d8c5c1e37de5e420a5961ddfdb6bf818cb27a5cc92da9462bee0a",
+    "f0_tsis_hires.txt": "28bb4e0e523cba868aae96c4ba11c50befa300b46308ae4bf547f364ccda8269",
+    "oxygen_layer_spectrum.npz": "50b1be7c53f6369be3f6d830a617560b5da726e39ec558b8222d281ee86930e5",
+    "o2b.npz": "592a976c1b01d6bd52a0dbd1c7834c71c90a10cb224a823fbd2a0d8a5848b056",
+    "layer_00.npy": "8cb18a78ea201d91f39bed8739c98f832ad0e10ea128667cd7c0c9b854fc54ba",
+    "layer_01.npy": "884167b83bf130e267fcbc7d883df24cf5deb25ef23e9668a6bad5905d4666d0",
+    "layer_02.npy": "ada79bab5a0307cc3cfa721d86491339a2c4150213cf8b11d05eea80a8d89183",
+    "layer_03.npy": "b66f41871de08b1f6043010968c2af053f1c429b63623cfa02ed682011ec8bcd",
+    "layer_04.npy": "ab042b12e80174a2aabe20bf63f9ceca012ee4beaa47cd4921ceb64eb62a13ad",
+    "layer_05.npy": "5508ce481d99420b958b9863f0773191fdca1e246dc13a9e152acfa4e5547df0",
+    "layer_06.npy": "7aac4d98d35e1d0f3bdc037ff4846631acea5efac6fcecf74c317150d2929497",
+    "layer_07.npy": "ffd530aa4056616b9028d011c90cd8efb3c9f81b7efcf3ec325a488ca51ad768",
+    "layer_08.npy": "127fad69b77ea8231fd758e0acc9163de9fb4ed2d68f442ddf4f5d296e9ba258",
+    "layer_09.npy": "87f3a0e37ef913057163b51c315f859d48d690b584659f2befddc9815b7927a6",
+    "layer_10.npy": "c405c73ac2aed92e7d25c50eb9f8999537a815845a91af3e3e0c1d73fd9d176f",
+    "layer_11.npy": "1fe9193d981c03f2e65b31082c7b57d7249be822d6353ce55d9fd404584a9175",
+    "layer_12.npy": "08d311917f941a06d003589d87a6d9d48a107555813588003f00069f9eb7d797",
+    "layer_13.npy": "d413c53892fbac8c3bf0cfe24383ea2d5f6ff0954a7525e2d4e358c63d9fa816",
+    "layer_14.npy": "b8325d30c2b5969bd7152b4ee229b3c1435b39a66e61b4b55bd698daedca3e76",
+    "layer_15.npy": "6bc648856f9a6c8baf0617fc1efb4243937236c6f717ae1cfaad4d1db45d688a",
+    "layer_16.npy": "32fde5c426909ce80a4f8071ee7e46670b06ebdc704df6d8b134cea5ab4b9976",
+    "layer_17.npy": "b6b414d615ac41b5d3a0da2ed2f2228f87566298e2898e093b36c3f0861850ce",
+    "layer_18.npy": "bf12b07d5c297b4c00e165b6cd773a26f757439e513928e451541caa6b15fc1d",
+    "layer_19.npy": "002ef853fa18d796efcf6717ec65b1b3c585b5d832f46556d46c475004d0a648",
+    "layer_20.npy": "f052ce0b49f88ae4bebdb3ee9ff91bebc370aa3f30370c924f758dfd9d803e9a",
+    "layer_21.npy": "c5a59010f98281ea9a2fa21944aceffe5415e47019d0fbe71c49ee3c0ffe8b0e",
+    "layer_22.npy": "dc32b903b1cc9e27c8c5b7581838a912008b0d736a9fa633ef68a3118fdca352",
+    "layer_23.npy": "e1860a4a312b55c9bc28f7df46fdc1c34836f186cf79be14f6a9c94310185ef7",
+    "layer_24.npy": "7267afff50b68c12ed76c20718ea7a99b9f01f7f64ca526414aee5c2d24d262d",
+    "layer_25.npy": "00057ab9afbb3b2bad7955b91049b7115210fd86890d9a2b7a825430fc65dcf2",
+    "layer_26.npy": "d4ae8026ed51f8ec3aebf24d8612a654d2be806fec6fb9f65e76217e1bdc80ae",
+    "layer_27.npy": "d2b7c65fa2f6e17efacd5aee970ad73d40574d0c5ec63a8b79f7043e70d80eba",
+    "layer_28.npy": "a5f00e1c657a762dc42e017c83dea566d99f31484a702edce4ae7efd1e29a266",
+    "layer_29.npy": "6a3062156a2a3abd516384dd2793c0af0cc31b91b28b9e1275c060e00f0a6522",
+    "layer_30.npy": "809490111a5d3e3a8493075857874e0385d3dbfd83bfb144162a330fedc0bdb2",
+    "layer_31.npy": "bb8e41843d28322cf0b32eec8fd8b7af20fbf6478736f0355816d2f655ee3b7e",
+    "layer_32.npy": "b332cad465657679296d6eaf4f609d8a9537a1a663adbdff07761d94e1032e9c",
+    "layer_33.npy": "fb4dc959b41c67728b15c1bfab1bbdeb2b70c7e4e69094037845e9971576071f",
+    "layer_34.npy": "53b3197b9e1e7df1ba545a748d8dff83f864c69957e9a98735f039a77a354bdc",
+    "layer_35.npy": "238cfb44273900f60f64c9a7f676098be3b60641c206032cec2b31dffe6763d7",
+    "layer_36.npy": "1e7383f941add5a081fbbd00b3899e9ebb1ce0b85dc132220a97445fca8ef5c2",
+    "layer_37.npy": "b3b1c1e695f4bb8b8747f27830211fc7af05e82b1254daee8b937dca5d2295e1",
+    "layer_38.npy": "efe331fbc1e94e448a1d19e34f74ba1fc407b4aef22028b94b806e4eb79a4e41",
+    "humidity_0.5.npz": "c4086c6fdabb4eb34d5223caadbafaad5548bb691c5216f5e8ea331bb7434787",
+    "humidity_2.0.npz": "694d0a72ee08ac009d58782987b37ed1c9b3c9499453308280be11218b857690"
+  },
+  "nominal_pwv_g_cm2": 1.4221666999175195
+}

@@ -1,0 +1,36 @@
+# Build the coupled inelastic OCRT release on Windows
+
+Start in the root of a checkout of [brtnt/OCRT](https://github.com/brtnt/OCRT). These instructions build the direct C executable, its companion transport worker and the standalone source library. Use 64-bit Python 3.10 or newer with NumPy and SciPy, Git, MSYS2 MinGW64 GCC on PATH, and the MSVC x64 C++ build tools for the standalone library. The default Windows C build targets x86-64-v3.
+
+## Install the optical inputs on a fresh checkout
+
+Run the existing data-v1 installer first. It supplies 181 tables and also populates the Python model. The second command updates the four mineral tables and detritus table used by the C model. Rerun the second command if you reinstall data-v1.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\fetch_data.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\fetch_inelastic_hydrosol.ps1
+```
+
+The second installer verifies the SHA-256 of the archive and all five tables. It accepts `-Archive C:\path\ocrt_hydrosol_2026-12-03.zip` for offline installation. The O₂ and H₂O arrays, their manifest and the 1 nm solar irradiance table are included in the checkout under `code/OCRT_Inelastic/data/`. [Hydrosol release assets](https://github.com/brtnt/OCRT/releases/tag/inelastic-2026-12-03)
+
+## Build and run
+
+```powershell
+Push-Location .\code\OCRT_Inelastic
+python build_native.py
+python -m unittest discover -s tests -v
+Pop-Location
+
+Push-Location .\code\OCRT_C
+.\build_win.bat
+python tools\inelastic_worker\build_worker.py --core . --cc gcc
+$env:OCRT_PYTHON = (python -c "import sys; print(sys.executable)")
+$scene = @('--surface','ocean','--water-model','ocrt','--ocrt-chl','10','--ocrt-tsm','1','--ocrt-tsm-species','red_clay','--ocrt-adom440','0.05','--wind-speed','3','--sza','40','--vza','30','--raa','90','--wavelength','761','--inelastic','all')
+.\build\ocrt_x86-64-v3.exe @scene --plan-only
+.\build\ocrt_x86-64-v3.exe @scene
+Pop-Location
+```
+
+The preview lists required excitation wavelengths. The second run computes the 761 nm observation; `gas_band_treatment` reports how the output was evaluated. The source library reads its native DLL from `code/OCRT_Inelastic/lib/`. The public executable locates the Python driver and `build/ocrt_inelastic_rt.exe` relative to its installation.
+
+The operating benchmark uses additional water-grid and depth settings. Its reported 761 nm total Rrs at SZA 40° was 0.000210434 sr⁻¹. The smoke test above uses the driver's default water-grid settings. The operating manual documents output definitions, supported gas columns and the interpretation of the 1 nm response. [Operating manual](../../code/OCRT_C/docs/OCRT_HYPERSPECTRAL_MODE.md) · [Benchmark and validation](../validation/gas_band_operational_2026-12-03/REVIEW_KO.md)

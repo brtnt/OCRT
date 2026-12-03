@@ -1,0 +1,704 @@
+--- a/main.c
++++ b/main.c
+@@ -35,6 +35,11 @@
+ #include "rt_spectral_contract.h"
+ #include "rt_inelastic_plan.h"
+ #include "rt_inelastic_exec.h"
++#include "rt_excitation_capture.h"
++
++double ocrt_worker_min_nm = 330.0;
++#include "rt_volume_observation.h"
++#include "rt_band_profile.h"
+ #include "rt_quadrature.h"
+ #include <time.h>
+ #ifdef _OPENMP
+@@ -206,6 +211,8 @@
+         "Geometry / spectral:\n"
+         "  --sza DEG          solar zenith angle (deg) [필수]\n"
+         "  --wavelength NM    wavelength in nm [필수, 330..1100]\n"
++        "  --review-volume-source PATH --review-emission-f0 F0  Transport an absolute ocean volume source\n"
++        "  --review-excitation-out PATH --review-excitation-f0 F0  Export the absolute underwater elastic field (single ocean scene)\n"
+         "  --inelastic MODE   none (기본) | raman | cdom | chl | all. 필수 여기 파장을 자동 추가\n"
+         "  --plan-only        단일 장면의 분광 계획만 JSON으로 표시\n"
+         "  --chl-yield Y      엽록소 형광의 상수 양자수율(0..1). 생략하면 Morrison 모델\n"
+@@ -1989,6 +1996,13 @@
+     const char *ccrr_compare_out = NULL;
+ 
+     int have_sza = 0, have_vza = 0, have_raa = 0, have_wl = 0;
++    ocrt_excitation_capture_t excitation = {0};
++    rt_volume_observation_t volume = {0};
++    rt_band_profile_t band_profile;
++    const char *band_path = NULL;
++    int band_gas = -1, band_elastic = 0;
++    int have_emission_f0 = 0;
++    int have_excitation_f0 = 0;
+     const char *inelastic_name = "none";
+     int inelastic_process = RT_INELASTIC_NONE, inelastic_plan_only = 0;
+     int inelastic_yield_given = 0;
+@@ -2025,6 +2039,37 @@
+             cs.vza_deg = next_double(argc, argv, &i, a); have_vza = 1;
+         } else if (!strcmp(a, "--raa")) {
+             cs.raa_deg = next_double(argc, argv, &i, a); have_raa = 1;
++        } else if (!strcmp(a, "--band-gas-profile")) {
++            if (band_path) { fprintf(stderr, "duplicate band gas profile\n"); return 2; }
++            const char *gas = next_str(argc, argv, &i, a);
++            band_path = next_str(argc, argv, &i, a);
++            if (!strcmp(gas, "o2")) band_gas = RT_GAS_O2;
++            else if (!strcmp(gas, "h2o")) band_gas = RT_GAS_H2O;
++            else { fprintf(stderr, "band gas profile requires o2 or h2o\n"); return 2; }
++        } else if (!strcmp(a, "--band-elastic")) {
++            band_elastic = 1;
++        } else if (!strcmp(a, "--review-volume-source")) {
++            volume.source_path = next_str(argc, argv, &i, a);
++        } else if (!strcmp(a, "--review-emission-f0")) {
++            const char *arg = next_str(argc, argv, &i, a);
++            char *end = NULL;
++            volume.f0 = strtod(arg, &end);
++            if (end == arg || *end || !isfinite(volume.f0) || volume.f0 <= 0.0) {
++                fprintf(stderr, "error: emission F0 must be finite and positive for Rrs\n");
++                return 2;
++            }
++            have_emission_f0 = 1;
++        } else if (!strcmp(a, "--review-excitation-out")) {
++            excitation.path = next_str(argc, argv, &i, a);
++        } else if (!strcmp(a, "--review-excitation-f0")) {
++            const char *arg = next_str(argc, argv, &i, a);
++            char *end = NULL;
++            excitation.f0 = strtod(arg, &end);
++            if (end == arg || *end || !isfinite(excitation.f0) || excitation.f0 < 0) {
++                fprintf(stderr, "error: excitation F0 requires a finite nonnegative number\n");
++                return 2;
++            }
++            have_excitation_f0 = 1;
+         } else if (!strcmp(a, "--inelastic")) {
+             inelastic_name = next_str(argc, argv, &i, a);
+             inelastic_process = rt_inelastic_process(inelastic_name);
+@@ -2952,6 +2997,32 @@
+         return 2;
+     }
+ 
++    if (band_path && (!use_absorption || atm_profile != RT_AFGL_USSTD76 ||
++                      !(band_elastic || excitation.path || volume.source_path))) {
++        fprintf(stderr, "band profile requires one worker transport and the US Standard Atmosphere\n");
++        return 2;
++    }
++    if (band_elastic &&
++        (!have_wl || !have_sza || !have_surface || cs.surface != RT_SURFACE_OCEAN ||
++         !have_wind || !have_vza || !have_raa || batch_in || batch_full_grid_in || ccrr_compare_in ||
++         lut_mode || have_vza_step || have_raa_step || inelastic_plan_only ||
++         inelastic_process != RT_INELASTIC_NONE || excitation.path || volume.source_path ||
++         have_emission_f0 || have_excitation_f0)) {
++        fprintf(stderr, "band elastic transport requires one explicit elastic ocean scene\n");
++        return 2;
++    }
++    if (opts.ipss_coupled && (band_elastic || excitation.path || volume.source_path)) {
++        fprintf(stderr, "inelastic transport: coupled IPSS boundary return is unsupported\n");
++        return 2;
++    }
++    if (excitation.path && have_wl && cs.wavelength_nm < 330.0) {
++        if (cs.T_water_C != 20.0) {
++            fprintf(stderr, "inelastic excitation below 330 nm requires the 20 C water absorption reference\n");
++            return 2;
++        }
++        ocrt_worker_min_nm = 291.0;
++        xsec_dir = "inputs/inelastic_uv/xsec";
++    }
+     /* Public water-input contract (OCRT v1.1 release).
+      *
+      * For --surface ocean, --water-model ocrt|ccrr|iop is mandatory and may
+@@ -3206,6 +3277,28 @@
+         fprintf(stderr, "error: --chl-yield requires --inelastic chl or all\n");
+         return 2;
+     }
++    if (volume.source_path || have_emission_f0) {
++        if (!volume.source_path || !*volume.source_path || !have_emission_f0 || !have_wl ||
++            !have_sza || !have_surface || cs.surface != RT_SURFACE_OCEAN || !have_wind ||
++            !have_vza || !have_raa || batch_in || batch_full_grid_in || ccrr_compare_in ||
++            lut_mode || have_vza_step || have_raa_step || inelastic_plan_only ||
++            inelastic_process != RT_INELASTIC_NONE || excitation.path || have_excitation_f0) {
++            fprintf(stderr, "error: review volume transport requires one explicit ocean scene, one source and an emission-band F0\n");
++            return 2;
++        }
++        opts.volume_observation = &volume;
++    }
++    if (excitation.path || have_excitation_f0) {
++        if (!excitation.path || !have_excitation_f0 || !have_wl || !have_sza ||
++            !have_surface || cs.surface != RT_SURFACE_OCEAN || !have_wind ||
++            !have_vza || !have_raa || batch_in || batch_full_grid_in || ccrr_compare_in ||
++            lut_mode || have_vza_step || have_raa_step || inelastic_plan_only ||
++            inelastic_process != RT_INELASTIC_NONE) {
++            fprintf(stderr, "error: review excitation requires one explicit elastic ocean scene, an output path and a TOA F0\n");
++            return 2;
++        }
++        opts.excitation_capture = &excitation;
++    }
+     if (inelastic_process != RT_INELASTIC_NONE || inelastic_plan_only) {
+         if (batch_in || batch_full_grid_in || ccrr_compare_in) {
+             fprintf(stderr, "error: wavelength planning requires one scene; use the hyperspectral driver for several output wavelengths\n");
+@@ -3706,6 +3799,13 @@
+             fprintf(stderr, "error: rt_absorption_init failed rc=%d\n", abs_arc);
+             return 1;
+         }
++        if (band_path) {
++            if (rt_band_profile_load(band_path, band_gas, &abs_state_local, &band_profile)) {
++                rt_absorption_free(&abs_state_local);
++                return 2;
++            }
++            abs_state_local.band_profile = &band_profile;
++        }
+         opts.abs_state = &abs_state_local;
+         double tau_abs_col = rt_absorption_tau_total(&abs_state_local, cs.wavelength_nm);
+         fprintf(stderr, "rt_absorption (SOS-integrated): λ=%.1fnm τ_abs_col=%.4e\n",
+@@ -3877,6 +3977,7 @@
+         rc = rt_solve_case_pol(&cs, &opts, &res);
+     }
+     if (rc != 0) {
++        rt_excitation_discard(opts.excitation_capture);
+         if (batch_full_grid_in) {
+             /* v1.10 FIX: the discarded base solve must not kill the batch.
+              * The base CLI is only a TEMPLATE for --batch-full-grid rows
+@@ -4007,7 +4108,25 @@
+     res.aerosol_aod_ref_nm = user_aod_ref_nm;
+     res.aerosol_aod_band = aod_target_used;
+     res.aerosol_extinction_ratio = aod_ratio_used;
+-    rt_io_print_single(&cs, &res);
++    if (opts.excitation_capture && !rt_excitation_finish(&excitation, &res)) {
++        if (use_absorption) rt_absorption_free(&abs_state_local);
++        return 1;
++    }
++    if (band_elastic) {
++        if (rt_band_elastic_print(cs.wavelength_nm, cs.F_sun > 0.0 ? cs.F_sun : M_PI, &res)) {
++            if (use_absorption) rt_absorption_free(&abs_state_local);
++            return 1;
++        }
++    } else if (opts.volume_observation) {
++        if (!volume.ready) {
++            fprintf(stderr, "volume transport: missing source response\n");
++            if (use_absorption) rt_absorption_free(&abs_state_local);
++            return 1;
++        }
++        rt_volume_observation_print(stdout, cs.wavelength_nm, &volume);
++    } else {
++        rt_io_print_single(&cs, &res);
++    }
+     if (use_absorption) rt_absorption_free(&abs_state_local);
+     return 0;
+ }
+--- a/rt_types.h
++++ b/rt_types.h
+@@ -760,6 +760,8 @@
+     /* Opt in to the basic IPSS solar-zenith grid when no layer count was
+      * requested. Zero preserves the caller's n_layers, including 40 or 400. */
+     int ipss_auto_layers;
++    struct ocrt_excitation_capture *excitation_capture; /* opt-in review export */
++    struct rt_volume_observation *volume_observation; /* optional source transport report */
+ } rt_options_t;
+ 
+ /* Defaults — keep in sync with main.c argument parsing.
+--- a/rt_solver.c
++++ b/rt_solver.c
+@@ -57,6 +57,8 @@
+ #include "rt_surface_boundary.h"
+ #include "shared/surface.h"   /* v1.11-speed S1: surface_fkc_set_build_mmax */
+ #include "rt_water_rt.h"
++#include "rt_excitation_capture.h"
++#include "rt_volume_observation.h"
+ #include "rt_spectral_contract.h"
+ 
+ #ifndef M_PI
+@@ -4954,6 +4956,17 @@
+             g_ocean_water_replay->diffuse_top_mode = ocrt_dt_mode ? 1 : 0;
+         }
+     }
++    int saved_bypass = w_opts.bypass_grid_cache;
++    if (opts->excitation_capture) {
++        if (d3p_on || ocrt_dt_mode != 1 || getenv("OCRT_DTP_OFF") ||
++            getenv("OCRT_D3_PP") || (Ed_diff_water_from_atm > 0 && !w_opts.ext_top_I)) {
++            fprintf(stderr, "excitation: full coupled transmitted-sky field required\n");
++        } else {
++            w_opts.excitation_capture = opts->excitation_capture;
++            w_opts.excitation_capture->native_toa = F_sun_TOA;
++            w_opts.bypass_grid_cache = 1;
++        }
++    }
+     int rc = rt_water_rt_sos_pure(cs->sza_deg, cs->vza_deg, cs->raa_deg,
+                                     cs->wavelength_nm,
+                                     T_C, S_gkg, n_w, F_sun_water,
+@@ -4972,6 +4985,22 @@
+         Ed_diff_water_from_atm += returned.ed_water;
+         atm_T_diff_dn_hemi_cache += returned.t_diff_hemi;
+         atm_T_diff_dn_dir_cache += returned.t_diff_dir;
++    }
++    if (w_opts.excitation_capture) {
++        ocrt_excitation_capture_t *c = w_opts.excitation_capture;
++        if (rc != 0) {
++            rt_excitation_discard(c);
++        } else {
++            c->converged = w_res.all_converged;
++            c->max_orders = w_res.max_orders_used;
++            c->worst_residual = w_res.max_residual;
++            c->a_chl = w_res.a_chl_used;
++            c->a_cdom = w_res.a_cdom_used;
++            c->a_water = w_res.a_w_used;
++            c->b_water = w_res.b_w_used;
++        }
++        w_opts.excitation_capture = NULL;
++        w_opts.bypass_grid_cache = saved_bypass;
+     }
+     double Kd_0minus_total = w_res.Kd_0minus;
+     OCRT_S6T("[S6T]  direct end rc=%d t=%.4f\n", rc, ocrt_s6_now()-ocrt_s6_t0);
+@@ -6872,6 +6901,10 @@
+ 
+     out->n_orders_used = w_res.max_orders_used;
+     out->converged     = w_res.all_converged;
++    if (opts->volume_observation &&
++        rt_volume_observe(opts->volume_observation, cs, &w_opts, aw_lut, psi_T_lut,
++                          T_C, S_gkg, n_w, F_sun_TOA, out) != 0)
++        return -1009;
+     OCRT_S6T("[S6T]  exit t=%.4f\n", ocrt_s6_now()-ocrt_s6_t0);
+ 
+     return 0;
+--- a/rt_water_rt.c
++++ b/rt_water_rt.c
+@@ -34,6 +34,8 @@
+ #include <time.h>
+ #include "rt_windows_compat.h"
+ #include "rt_water_rt.h"
++#include "rt_excitation_capture.h"
++#include <limits.h>
+ #include "rt_value_phase.h"
+ #include "rt_phase_fr631.h"
+ #include "rt_water_iop.h"
+@@ -3571,6 +3573,16 @@
+     if (!(F_sun > 0.0)) return -1;
+ 
+     rt_water_rt_options_t o = opts ? *opts : rt_water_rt_options_default();
++    if (o.volume_source) {
++        if (!o.volume_source->profile || o.volume_source->nlevels < 2 ||
++            o.volume_source->wavelength_nm != lambda_nm || o.q_convention != 1 ||
++            o.ext_top_I || o.excitation_capture) {
++            fprintf(stderr, "rt_water_rt: incompatible distributed volume-source inputs\n");
++            return -1;
++        }
++        o.bypass_grid_cache = 1;
++        if (o.m_max_water < 2) o.m_max_water = 2;
++    }
+ 
+     /* 1. IOP at requested λ, T — component evaluators
+      *
+@@ -4433,6 +4445,7 @@
+         b_rt = b_w + b_particle_input * (1.0 - ccrr_particle_delta_f);
+     }
+     double ext   = a_tot + b_rt;
++    if (o.volume_source) ext += o.volume_source->additional_loss_m1;
+     double omega = (ext > 0.0) ? (b_rt / ext) : 0.0;
+     double omega_w = (ext > 0.0) ? (b_w / ext) : 0.0;
+     double b_particle = o.fixed_bulk_iop_mode ? b_rt : ((ccrr_particle_lut_mode || ccrr_particle_ff_mode) ? b_particle_input * (1.0 - ccrr_particle_delta_f) : b_particle_input);
+@@ -5160,6 +5173,19 @@
+         tau_max = (ext > 0.0) ? ext * z_req : tau_max;
+     }
+     double z_max = (ext > 0.0) ? (tau_max / ext) : z_req;
++    const char *inelastic_bottom = getenv("OCRT_INELASTIC_DEPTH_M");
++    if (inelastic_bottom && !o.volume_source) {
++            char *end = NULL;
++            z_max = strtod(inelastic_bottom, &end);
++            if (end == inelastic_bottom || *end || !isfinite(z_max) || z_max <= 0.0 ||
++                !isfinite(z_max * ext)) return -1;
++            tau_max = z_max * ext;
++    }
++    if (o.volume_source) {
++        z_max = o.volume_source->profile[o.volume_source->nlevels - 1][0];
++        tau_max = z_max * ext;
++        if (!(tau_max > 0.) || !isfinite(tau_max)) return -1;
++    }
+ 
+     const double tau_max_full_for_trunc_diag = tau_max;
+     const double ext_full_for_trunc_diag = a_tot + b_tot;
+@@ -5173,6 +5199,7 @@
+     }
+     int n_layers_water_eff = o.n_layers_water;
+     if (o.layer_dtau_target > 0.0 && tau_max > 0.0) {
++        if (tau_max / o.layer_dtau_target >= INT_MAX - 1.) return -1;
+         int n_need = (int)ceil(tau_max / o.layer_dtau_target);
+         if (n_need > n_layers_water_eff) n_layers_water_eff = n_need;
+     }
+@@ -5191,7 +5218,7 @@
+      * tau_max fixed after b->b*, which changed the physical water depth and
+      * did not match OSOAA's _TR bookkeeping.
+      */
+-    if (o.fixed_bulk_iop_mode && o.water_mie_phase_path && o.water_mie_phase_path[0] &&
++    if (!o.volume_source && !inelastic_bottom && o.fixed_bulk_iop_mode && o.water_mie_phase_path && o.water_mie_phase_path[0] &&
+         o.water_mie_truncation_mode == 1) {
+         const char *tr_fullb = g_wrt_env.s_OCRT_WATER_MIE_TRUNC_FULLB;
+         const int keep_full_b = (tr_fullb && tr_fullb[0] && strcmp(tr_fullb,"0") != 0);
+@@ -5247,6 +5274,12 @@
+     const int add_view_list = (o.n_view_vza > 0 && o.view_vza_deg_list &&
+                                o.n_mu_water >= 2) ? o.n_view_vza : 0;
+     int n_mu_alloc = o.n_mu_water + add_target_node + add_view_list + add_zero_slot_nodes;
++    const int nominal_emission_layers = n_layers_water_eff;
++    if (o.volume_source) {
++        n_layers_water_eff = rt_volume_source_grid(o.volume_source, nominal_emission_layers, ext, NULL);
++        if (n_layers_water_eff < 1 || ((long long)n_layers_water_eff+1)*(2*n_mu_alloc+1) >= INT_MAX)
++            return -1;
++    }
+ 
+     rt_atm_t atm;
+     memset(&atm, 0, sizeof atm);
+@@ -5258,6 +5291,10 @@
+                                  (particle_Lmax >= 0) ? particle_gammal : NULL,
+                                  (particle_Lmax >= 0) ? particle_alphal : NULL,
+                                  (particle_Lmax >= 0) ? particle_zetal  : NULL);
++    if (!brc && o.volume_source) {
++        brc = rt_volume_source_grid(o.volume_source, nominal_emission_layers, ext, atm.h) == n_layers_water_eff ? 0 : -1;
++        memset(atm.ch, 0, (size_t)(n_layers_water_eff+1)*sizeof(*atm.ch));
++    }
+     if (brc != 0) {
+         rt_atm_free(&atm);
+         return -4;
+@@ -5286,8 +5323,12 @@
+         }
+         if (add_zero_slot_nodes) {
+             (void)rt_uangles_add(&uang, 1.0,          &uidx);
+-            (void)rt_uangles_add(&uang, mu_sun_water, &uidx);
+-            (void)rt_uangles_add(&uang, mu_sun_air,   &uidx);
++            /* Solar interpolation knots belong to the illuminating-beam
++             * operator; their positions must not shift a fixed emission profile. */
++            if (!o.volume_source) {
++                (void)rt_uangles_add(&uang, mu_sun_water, &uidx);
++                (void)rt_uangles_add(&uang, mu_sun_air,   &uidx);
++            }
+         }
+         atm.n_mu = uang.n_total;   /* may shrink if the table deduped */
+         for (int jU = 1; jU <= uang.n_total; ++jU) {
+@@ -5411,7 +5452,10 @@
+      * exactly zero for the current phase expansion; leave their buffers at
+      * zero instead of asking the Legendre workspace to compute impossible
+      * associated polynomials. */
+-    const int m_loop_max = (o.m_max_water < ws_l_max) ? o.m_max_water : ws_l_max;
++    /* Isotropy about vertical of the water operators preserves each azimuth
++     * mode separately. A rank-two emitted field has no incident modes >2. */
++    const int available_modes = (o.m_max_water < ws_l_max) ? o.m_max_water : ws_l_max;
++    const int m_loop_max = (o.volume_source && available_modes > 2) ? 2 : available_modes;
+     if (have_particle_value_phase && particle_value_phase) {
+         const char *np = getenv("OCRT_WATER_VALUE_NPHI");
+         int nphi = np ? atoi(np) : 0;
+@@ -5620,6 +5664,11 @@
+         if (Rww_K && mu_pos_ww) {
+             for (int j = 1; j <= n_mu; ++j) mu_pos_ww[j - 1] = atm.rm[+j];
+         } else { free(Rww_K); free(mu_pos_ww); Rww_K = NULL; mu_pos_ww = NULL; }
++    }
++    if (o.volume_source && !(Rww_K || Rww_M)) {
++        fprintf(stderr, "Distributed volume-source solve requires a water-side reflection operator\n");
++        rc = -4;
++        goto cleanup;
+     }
+     /* v1.059: incident-beam polarization. The solar beam refracted into the
+      * water is partially polarized by air-water Fresnel transmission
+@@ -5916,6 +5965,13 @@
+             atm_primary_raw.zetal_aer  = mie_raw_zetal_buf;
+             atm_primary = &atm_primary_raw;
+             ws_for_primary = &ws_primary;
++        }
++        if (o.volume_source) {
++            if (rt_volume_source_mode(o.volume_source, &atm, m, ext, src_i, src_q, src_u)) {
++                rc = -3;
++                goto cleanup;
++            }
++            goto grid_replay_extract; /* same exact formal sweep as other sources */
+         }
+         if (rt_solver_primary_source(atm_primary, m, ws_for_primary, src_i) != 0) {
+             fprintf(stderr, "[B3] rt_solver_primary_source FAIL m=%d\n", m);
+@@ -6067,10 +6123,21 @@
+             fprintf(stderr, "[B3] rt_solver_sos_pol FAIL m=%d, rc=%d\n", m, src_rc);
+             rc = -3; goto cleanup;
+         }
++        if (o.volume_source && !sres.converged) {
++            fprintf(stderr, "Distributed volume-source SOS failed to converge at mode %d\n", m);
++            rc = -3;
++            goto cleanup;
++        }
+         if (!grid_hit) {
+             if (sres.n_orders_used > max_orders_seen) max_orders_seen = sres.n_orders_used;
+             if (!sres.converged) all_conv = 0;
+             if (sres.final_residual > worst_resid) worst_resid = sres.final_residual;
++        }
++
++        if (o.excitation_capture && !rt_excitation_mode(o.excitation_capture, m, &atm, &o,
++                lambda_nm, F_sun, mu_sun_water, ext, tot_i, tot_q, tot_u)) {
++            rc = -3;
++            goto cleanup;
+         }
+ 
+         /* 7e. Extract upwelling at z=0- (k=0 level) at view-mu via
+@@ -6146,7 +6213,8 @@
+              * to the running mode maximum.  Reuses the SOS tolerance — no new
+              * knob.  Escape hatch: OCRT_WATER_M_NO_EARLY_EXIT=1. */
+             {
+-                int no_exit = g_wrt_env.f_OCRT_WATER_M_NO_EARLY_EXIT;
++                /* A single view cannot establish convergence of an all-depth angular field. */
++                int no_exit = o.volume_source || o.excitation_capture || g_wrt_env.f_OCRT_WATER_M_NO_EARLY_EXIT;
+                 double amp = fabs(I_m_view[m]);
+                 if (fabs(Q_m_view[m]) > amp) amp = fabs(Q_m_view[m]);
+                 if (fabs(U_m_view[m]) > amp) amp = fabs(U_m_view[m]);
+@@ -6294,7 +6362,7 @@
+      *   I_diffuse_view' = I_diffuse_view + Iss * (S_exact/S_deltaM - 1)
+      * S = omega_w*Pw(Theta) + omega_p*Pp(Theta) is the single-scatter source factor
+      * (water part identical in both, cancels; only the particle phase/SSA differ). */
+-    if (ccrr_particle_ff_mode && b_particle_input > 0.0 && ccrr_ff_betal_L >= 0) {
++    if (!o.volume_source && ccrr_particle_ff_mode && b_particle_input > 0.0 && ccrr_ff_betal_L >= 0) {
+         double Iss_diffuse_view = rt_solver_reconstruct_phi(Iss_m_view, o.m_max_water, dphi_rad);
+         double s0 = sqrt(fmax(0.0, 1.0 - mu_sun_water * mu_sun_water));
+         double sv = sqrt(fmax(0.0, 1.0 - mu_view_water * mu_view_water));
+@@ -6348,7 +6416,7 @@
+          * (no moment reconstruction), so S_dm = omega0_eff * P_trunc(Theta). */
+         const int fbtms_moment = (fixed_bulk_ff_betal_L >= 0);
+         const int fbtms_value  = (!fbtms_moment && fixed_phase_table.n >= 2);
+-        if (use_fbtms && o.fixed_bulk_iop_mode && (fbtms_moment || fbtms_value) && b_tot > 0.0) {
++        if (!o.volume_source && use_fbtms && o.fixed_bulk_iop_mode && (fbtms_moment || fbtms_value) && b_tot > 0.0) {
+             fixed_bulk_phase_table_t uncap = { 0, NULL, NULL };
+             if (fixed_bulk_phase_lut_load(o.fixed_bulk_phase_lut_path,
+                                           o.fixed_bulk_phase_case_id,
+@@ -6401,7 +6469,7 @@
+      *
+      * This is diagnostic/reference-parity only.  It is restricted to fixed-bulk
+      * hydrosol-only .mie diagnostic runs. NT-TMS is handled earlier by building the primary source from raw moments. */
+-    if (o.fixed_bulk_iop_mode && o.water_mie_ss_mode == 1 &&
++    if (!o.volume_source && o.fixed_bulk_iop_mode && o.water_mie_ss_mode == 1 &&
+         o.water_mie_truncation_mode == 1 && have_aip &&
+         o.water_mie_phase_path && o.water_mie_phase_path[0] &&
+         b_tot > 0.0 && b_rt > 0.0 && b_w < 1.0e-12 && particle_Lmax >= 0) {
+@@ -6465,7 +6533,7 @@
+            * this mode unless explicitly re-enabled for diagnostics. */
+           sspol_allowed = (ocrt_debug_env("OCRT_SSPOL_CORR_ON") != NULL);
+       }
+-      if (!sspol_off && sspol_allowed && !have_particle_value_phase &&
++      if (!o.volume_source && !sspol_off && sspol_allowed && !have_particle_value_phase &&
+           have_aip && !ccrr_particle_ff_mode && b_particle > 0.0 && b_w < 1.0e-12) {
+         double s_sun  = sqrt(fmax(0.0, 1.0 - mu_sun_water  * mu_sun_water));
+         double s_view = sqrt(fmax(0.0, 1.0 - mu_view_water * mu_view_water));
+@@ -6618,7 +6686,7 @@
+      * 따라서 본 코드는 첨부 §2.1 fix 와 함께 atomic 하게 동작. 둘 중 하나만
+      * 적용하면 잘못된 결과 (double Fresnel 또는 Lu over).
+      */
+-    double Ed_direct      = F_sun * mu_sun_water;
++    double Ed_direct      = o.volume_source ? 0.0 : F_sun * mu_sun_water;
+     double Eu_direct      = 0.0;
+     double Lu_direct_view = 0.0;
+ 
+@@ -6628,7 +6696,7 @@
+      * Ed_diffuse (I_m_neg at k=0). Adding the post-hoc Ed_internal_reflect
+      * again would double-count it in the rrs denominator. */
+     if (Rww_M || Rww_K) Ed_internal_reflect = 0.0;   /* B2: rough feedback also in source */
+-    const double f_scale = F_sun / M_PI;
++    const double f_scale = o.volume_source ? 1.0 : F_sun / M_PI;
+     double Ed_diffuse_SI = (Ed_diffuse + Ed_internal_reflect) * f_scale;
+     double Eu_diffuse_SI = Eu_diffuse * f_scale;
+ 
+@@ -6658,7 +6726,7 @@
+         if (bfp && bfp[0]) {
+             double Ed_bottom_diffuse_SI = bottom_Ed_diffuse_norm * f_scale;
+             double Eu_bottom_diffuse_SI = bottom_Eu_diffuse_norm * f_scale;
+-            double Ed_bottom_direct_SI = F_sun * mu_sun_water * exp(-tau_max / fmax(mu_sun_water, 1e-12));
++            double Ed_bottom_direct_SI = Ed_direct * exp(-tau_max / fmax(mu_sun_water, 1e-12));
+             double Ed_bottom_total_SI = Ed_bottom_direct_SI + Ed_bottom_diffuse_SI;
+             FILE *bf = fopen(bfp, "a");
+             if (bf) {
+@@ -6711,9 +6779,9 @@
+     }
+     Ed_diff_lvl1 *= 2.0 * M_PI * f_scale;
+     Eu_diff_lvl1 *= 2.0 * M_PI * f_scale;
+-    double tau_lvl1 = tau_max / (double)nt;
++    double tau_lvl1 = o.volume_source ? atm.h[1] : tau_max / (double)nt;
+     /* 옵션 A: F_sun 은 이미 air-water Fresnel 변환된 값. 표준 식 사용. */
+-    double Ed_direct_lvl1 = F_sun * mu_sun_water * exp(-tau_lvl1 / mu_sun_water);
++    double Ed_direct_lvl1 = Ed_direct * exp(-tau_lvl1 / mu_sun_water);
+     double Ed_total_lvl1 = Ed_direct_lvl1 + Ed_diff_lvl1;
+     double Eu_total_lvl1 = Eu_diff_lvl1;
+     double z_lvl1 = tau_lvl1 / ext;
+@@ -6742,6 +6810,7 @@
+      *   critical and transmits cleanly.
+      */
+     double I_air, Q_air, U_air;
++    int escape_route = mu_view_air <= 0. ? 0 : (o.wind_speed <= 0. ? 1 : 2);
+     /* 1B TIR guard: a super-critical in-water view direction (mu_view_air==0,
+      * set above when OCRT_VZA_IN_WATER and theta_w>theta_c) has no above-water
+      * radiance — total internal reflection. Zero the 0+ Stokes and skip T_wa. */
+@@ -6825,7 +6894,8 @@
+                 extra_mu_w[0] = 1.0;
+                 extra_mu_w[1] = mu_sun_water;
+                 extra_mu_w[2] = mu_sun_air;
+-                for (int ex = 0; ex < 3 && nv < n_mu + 8; ++ex) {
++                const int n_extra = o.volume_source ? 1 : 3;
++                for (int ex = 0; ex < n_extra && nv < n_mu + 8; ++ex) {
+                     double mu_wx = extra_mu_w[ex];
+                     if (!(mu_wx > 0.0 && mu_wx <= 1.0)) continue;
+                     double mu_ax = rt_air_water_mu_refracted_up(mu_wx, n_water);
+@@ -6894,7 +6964,8 @@
+             }
+             if (ocrt_water_twa_nodeset_mode() == 1 && nv > 0) {
+                 const double extra_mus[3] = {1.0, mu_sun_air, mu_sun_water};
+-                for (int iex = 0; iex < 3; ++iex) {
++                const int n_extra = o.volume_source ? 1 : 3;
++                for (int iex = 0; iex < n_extra; ++iex) {
+                     const double mu_wx = extra_mus[iex];
+                     if (!(mu_wx > 0.0 && mu_wx <= 1.0)) continue;
+                     int dup = 0;
+@@ -7252,6 +7323,7 @@
+                 LI+=f*Ia[mm]*c; LQ+=f*Qa[mm]*c; LU+= f*Ua[mm]*s; }
+               if (g_wrt_env.s_OCRT_MB_TRACE) fprintf(stderr, "[IA:CPL4908]\n");
+               I_air=LI*f_scale; Q_air=LQ*f_scale; U_air=LU*f_scale;
++              escape_route = g_wrt_env.s_OCRT_MB_ROUGH_VIEW ? 4 : 3;
+ #ifdef OCRT_FAST_KERNELS
+               s10_cpl_hit = 1; s10_prev_ok = 1;
+ #endif
+@@ -7326,7 +7398,7 @@
+ 
+     /* Step92 diagnostic-only: final assembled m=0/m=1 queue-equivalent correction.
+      * Applied after the flat/rough TWA path and before Rrs output. */
+-    ocrt_step92_apply_final_mode_queue(lambda_nm, vza_deg_air, raa_deg, &I_air, &Q_air, &U_air);
++    if (!o.volume_source) ocrt_step92_apply_final_mode_queue(lambda_nm, vza_deg_air, raa_deg, &I_air, &Q_air, &U_air);
+ 
+     if (getenv("OCRT_S6_TRACE")) { struct timespec ts_; clock_gettime(CLOCK_MONOTONIC,&ts_); fprintf(stderr,"[S6W] m14 abs=%.4f\n", ts_.tv_sec+1e-9*ts_.tv_nsec); }
+     /* 14. Above-water downwelling irradiance.
+@@ -7337,7 +7409,7 @@
+      *   B.4 (future): atmospheric BOA irradiance from atm SOS output, including
+      *   atm diffuse Ed component.
+      */
+-    double Ed_0plus_air = F_sun * mu_sun_air;
++    double Ed_0plus_air = o.volume_source ? 0.0 : F_sun * mu_sun_air;
+ 
+     /* Step115A: Step114 grid-table correction is intentionally NOT applied
+      * inside the water-only solver.  rt_solve_case_ocean() later resets the
+@@ -7539,6 +7611,7 @@
+     result->U_0minus_view    = U_view;
+     if (g_wrt_env.s_OCRT_MB_TRACE)
+         fprintf(stderr, "[VIEW0P] I_air=%.6e vza=%.3f\n", I_air, vza_deg_air);
++    result->volume_escape_route = escape_route;
+     result->I_0plus_view     = I_air;
+     result->Q_0plus_view     = Q_air;
+     result->U_0plus_view     = U_air;
+--- a/rt_water_rt.h
++++ b/rt_water_rt.h
+@@ -40,6 +40,7 @@
+ #define OCRT_RT_WATER_RT_H
+ 
+ #include <stddef.h>
++#include "rt_volume_source.h"
+ #include "rt_water_iop.h"  /* rt_water_iop_lut_t, rt_water_iop_psi_T_lut_t */
+ 
+ #ifdef __cplusplus
+@@ -193,6 +194,8 @@
+      * BOTH the cache lookup and the cache store; production leaves 0 -
+      * behavior unchanged. */
+     int           bypass_grid_cache;
++    struct ocrt_excitation_capture *excitation_capture; /* opt-in review export */
++    const rt_volume_source_t *volume_source; /* single-event emission, source-only solve */
+ } rt_water_rt_options_t;
+ 
+ /* Return options with defaults */
+@@ -201,6 +204,7 @@
+ typedef struct {
+     /* Iteration meta (across all m modes) */
+     int    max_orders_used;
++    int    volume_escape_route; /* 0 unavailable, 1 flat, 2 rough slope, 3 density, 4 rough weighted */
+     int    all_converged;            /* 1 if all m modes converged */
+     double max_residual;             /* worst across m modes */
+ 
+--- a/rt_spectral_contract.h
++++ b/rt_spectral_contract.h
+@@ -12,7 +12,8 @@
+ 
+ #include <math.h>
+ 
+-#define RT_SPECTRAL_MIN_NM 330.0
++extern double ocrt_worker_min_nm;
++#define RT_SPECTRAL_MIN_NM ocrt_worker_min_nm
+ #define RT_SPECTRAL_MAX_NM 1100.0
+ #define RT_SPECTRAL_TOL_NM 1.0e-9
+ 
+--- a/rt_iop_organic.c
++++ b/rt_iop_organic.c
+@@ -210,7 +210,7 @@
+ static int organic_load_phyto_absorption(const char *data_dir)
+ {
+     char path[ORGANIC_PATH_MAX];
+-    int n = snprintf(path, sizeof path, "%s/%s", data_dir,
++    int n = snprintf(path, sizeof path, "%s/%s", (RT_SPECTRAL_MIN_NM < 330.0 ? "inputs/inelastic_uv" : data_dir),
+                      "phyto_absorption_default.csv");
+     if (n < 0 || (size_t)n >= sizeof path) return -1;
+     FILE *fp = fopen(path, "r");
+--- a/rt_absorption.c
++++ b/rt_absorption.c
+@@ -1,3 +1,4 @@
++#include "rt_band_profile.h"
+ /* =============================================================================
+  * rt_absorption.c — Trace-gas absorption optical depth (v1.01+, xsec-LUT based)
+  * =============================================================================
+@@ -497,6 +498,10 @@
+     int n_missing = 0;
+     for (int g = 0; g < RT_N_GAS; ++g) {
+         int r = rt_xsec_load(xsec_dir, g, &st->xsec[g]);
++        if ((r != 0 || !st->xsec[g].available) && RT_SPECTRAL_MIN_NM < 330.0) {
++            fprintf(stderr, "inelastic excitation: missing or invalid %s absorption table in %s\n", RT_GAS_NAMES[g], xsec_dir);
++            return -1;
++        }
+         if (r > 0) n_missing++;  /* missing file */
+     }
+     if (n_missing == RT_N_GAS) {
+@@ -555,6 +560,8 @@
+ double rt_absorption_tau_per_gas(const rt_absorption_t *st,
+                                   int gas_idx, double wavelength_nm) {
+     if (!st || !st->initialized || gas_idx < 0 || gas_idx >= RT_N_GAS) return 0.0;
++    if (st->band_profile && st->band_profile->gas == gas_idx)
++        return st->band_profile->total_tau;
+     const rt_xsec_t *xs = &st->xsec[gas_idx];
+     if (!xs->available) return 0.0;
+ 
+--- a/rt_water_iop.c
++++ b/rt_water_iop.c
+@@ -168,8 +168,7 @@
+             return -5;
+         }
+     }
+-    if (!rt_spectral_grid_covers(lut->lambda_nm[0],
+-                                 lut->lambda_nm[lut->n - 1])) {
++    if (!(lut->lambda_nm[0] <= 330.0 && lut->lambda_nm[lut->n-1] >= 1100.0)) {
+         fprintf(stderr,
+                 "rt_water_iop_psi_T_load: table '%s' does not cover %.0f-%.0f nm\n",
+                 filepath, RT_SPECTRAL_MIN_NM, RT_SPECTRAL_MAX_NM);
+@@ -236,6 +235,7 @@
+     double aw20 = interp_lin_nearest_ext(aw_lut->lambda_nm, aw_lut->aw_m_inv,
+                                          aw_lut->n, lambda_nm, &ext_a);
+     if (extrapolated) *extrapolated = ext_a;
++    if (lambda_nm < 330.0) return T_celsius == 20.0 ? aw20 : NAN;
+ 
+     if (!psi_T_lut || psi_T_lut->n == 0) {
+         /* No ψ_T data → no T correction */
+--- a/rt_absorption.h
++++ b/rt_absorption.h
+@@ -74,6 +74,7 @@
+     double           column_eff[RT_N_GAS];
+     /* Flags: 1 if user overrode the column for this gas */
+     int              column_overridden[RT_N_GAS];
++    const struct rt_band_profile *band_profile; /* worker-only single-gas replacement */
+     int              initialized;
+ } rt_absorption_t;
+ 
+--- a/rt_atm.c
++++ b/rt_atm.c
+@@ -1,3 +1,4 @@
++#include "rt_band_profile.h"
+ /* =============================================================================
+  * rt_atm.c — Plane-parallel atmosphere discretization for the OCRT SOS solver
+  * =============================================================================
+@@ -471,8 +472,9 @@
+          */
+         double z_mid = 0.5 * (z_lo + z_hi);
+ 
+-        double dt_abs_k = 0.0;
++        double dt_abs_k = st->band_profile ? rt_band_profile_layer(st, z_lo, z_hi) : 0.0;
+         for (int g = 0; g < RT_N_GAS; g++) {
++            if (st->band_profile && st->band_profile->gas == g) continue;
+             /* Per-gas column for this OCRT layer band */
+             double N_g_layer;
+             if (st->column_overridden[g]) {

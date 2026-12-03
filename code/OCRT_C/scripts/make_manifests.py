@@ -5,7 +5,7 @@
     MANIFEST_SHA256.csv  relative_path,size_bytes,sha256 — the source package (no Mie tables
                          except the test fixture under tests/fixtures/).
     SHA256SUMS.txt       `sha256sum` format — the source package, MANIFEST_SHA256.csv and the
-                         181 Mie tables installed under inputs/ (GitHub Release data-v1).
+                         181 Mie tables under inputs/ (data-v1 with the inelastic hydrosol update).
 
 Conventions (2026-09-13):
   * files are listed relative to code/OCRT_C and sorted in byte order of the path;
@@ -13,17 +13,17 @@ Conventions (2026-09-13):
     codes), __pycache__/, any path component starting with '.', *.o / *.pyc / *.exe, and the two
     manifests themselves;
   * a Mie table that is not installed locally is listed with the hash recorded in
-    ../../scripts/MIE_SHA256SUMS_data-v1.txt, so the output does not depend on whether the
-    tables are installed; an installed table whose hash differs from that record is reported
-    and the run stops (the table is corrupt or not the data-v1 file).
+    ../../scripts/MIE_SHA256SUMS_data-v1.txt, with the five newer C hydrosol digests from
+    MIE_SHA256SUMS_inelastic-2026-12-03.txt taking precedence. Installed tables are
+    verified against the same expected digests.
 
 Usage:  cd code/OCRT_C && python3 scripts/make_manifests.py
 Check:  sh verify_package.sh        (sha256sum -c --ignore-missing SHA256SUMS.txt)
 
 한국어: code/OCRT_C 의 매니페스트 두 종을 재생성한다. MANIFEST_SHA256.csv 는 소스 패키지(Mie 표 제외,
 tests/fixtures/ 의 시험용 표만 포함), SHA256SUMS.txt 는 소스 패키지 + MANIFEST_SHA256.csv + inputs/ 의
-Mie 표 181개다. 제외 규약과 정렬은 위와 같고, 로컬에 없는 Mie 표는 scripts/MIE_SHA256SUMS_data-v1.txt 의
-해시로 기재한다. 설치된 표의 해시가 그 기록과 다르면 중단한다.
+Mie 표 181개다. data-v1의 181개 중 C 해수입자 표 5개에는 inelastic-2026-12-03 해시를 적용한다.
+설치된 표의 해시가 그 기록과 다르면 중단한다.
 """
 import csv
 import hashlib
@@ -34,6 +34,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.normpath(os.path.join(HERE, '..'))
 DATA_MANIFEST = os.path.normpath(os.path.join(PKG, '..', '..', 'scripts', 'MIE_SHA256SUMS_data-v1.txt'))
+HYDROSOL_MANIFEST = os.path.join(os.path.dirname(DATA_MANIFEST), 'MIE_SHA256SUMS_inelastic-2026-12-03.txt')
 MANIFEST_CSV = 'MANIFEST_SHA256.csv'
 SUMS_TXT = 'SHA256SUMS.txt'
 EXCLUDED_DIRS = ('build', '_RELEASE', os.path.join('validation', 'ipss_2026-09-05'))
@@ -75,13 +76,9 @@ def walk_files():
     return sorted(out, key=lambda s: s.encode('utf-8'))
 
 
-def read_data_manifest():
+def read_data_manifest(path):
     ref = {}
-    if not os.path.exists(DATA_MANIFEST):
-        sys.stderr.write('warning: %s not found; Mie tables not installed locally will be missing from %s\n'
-                         % (DATA_MANIFEST, SUMS_TXT))
-        return ref
-    with io.open(DATA_MANIFEST, encoding='utf-8') as f:
+    with io.open(path, encoding='utf-8') as f:
         for line in f:
             line = line.rstrip('\n')
             if not line or line.startswith('#'):
@@ -97,7 +94,17 @@ def read_data_manifest():
 def main():
     os.chdir(PKG)
     files = walk_files()
-    ref_mie = read_data_manifest()
+    # Standalone source packages may have only the locally installed tables.
+    ref_mie = {}
+    if os.path.exists(DATA_MANIFEST):
+        ref_mie = read_data_manifest(DATA_MANIFEST)
+        hydrosol = read_data_manifest(HYDROSOL_MANIFEST)
+        if len(hydrosol) != 5 or not hydrosol.keys() <= ref_mie.keys():
+            raise ValueError('Expected five hydrosol replacements from the data-v1 inventory')
+        ref_mie.update(hydrosol)
+    else:
+        sys.stderr.write('warning: %s not found; Mie tables not installed locally will be missing from %s\n'
+                         % (DATA_MANIFEST, SUMS_TXT))
 
     source_rows = []   # (rel, size, sha) — everything except Mie tables under inputs/
     local_mie = {}
@@ -107,12 +114,12 @@ def main():
             continue
         source_rows.append((rel, os.path.getsize(rel), sha256_of(rel)))
 
-    # installed tables must match the data-v1 record
+    # Installed tables must match the C release, including the five hydrosol replacements.
     bad = [(rel, h, ref_mie[rel]) for rel, h in local_mie.items() if rel in ref_mie and ref_mie[rel] != h]
     if bad:
         for rel, h, r in bad:
-            sys.stderr.write('MISMATCH %s\n  local   %s\n  data-v1 %s\n' % (rel, h, r))
-        sys.stderr.write('installed Mie table(s) differ from scripts/MIE_SHA256SUMS_data-v1.txt; nothing written\n')
+            sys.stderr.write('MISMATCH %s\n  local   %s\n  release %s\n' % (rel, h, r))
+        sys.stderr.write('installed Mie table(s) differ from the published C release; nothing written\n')
         return 1
     extra = sorted(set(local_mie) - set(ref_mie))
     if extra:

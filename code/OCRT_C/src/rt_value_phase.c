@@ -905,7 +905,7 @@ int rt_aerosol_value_phase_fourier_pol_beamq_allm(
             rt_value_phase_interp_eval(phase, cT, &p11, &p12, &p33);
             const double P[9] = {p11,p12,0.0,p12,p11,0.0,0.0,0.0,p33};
             double ci1,si1,ci2,si2,L1[9],L2[9],tmp[9],Z[9];
-            compute_hovenier_rotation(muo,mui,so,si,cT,sT,sp,
+            compute_hovenier_rotation_cp(muo,mui,so,si,cT,sT,cp,sp,
                                        &ci1,&si1,&ci2,&si2);
             build_rotation_L(ci1,si1,L1);
             build_rotation_L(ci2,si2,L2);

@@ -56,6 +56,7 @@ int rt_atm_alloc(rt_atm_t *atm, int n_layers, int n_mu) {
 
     atm->h           = (double *)calloc((size_t)(n_layers + 1), sizeof(double));
     atm->ch          = (double *)calloc((size_t)(n_layers + 1), sizeof(double));
+    atm->hybrid_reflected_beam = NULL;
     atm->xdel        = (double *)calloc((size_t)(n_layers + 1), sizeof(double));
     atm->ydel        = (double *)calloc((size_t)(n_layers + 1), sizeof(double));
     atm->z_km_level  = (double *)calloc((size_t)(n_layers + 1), sizeof(double));
