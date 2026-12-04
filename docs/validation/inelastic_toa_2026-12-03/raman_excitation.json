@@ -1,0 +1,79 @@
+{
+  "excitation_wavelength_nm": 466,
+  "F0_W_m2_nm": 1.0,
+  "outgoing_water_mu": 0.6,
+  "outgoing_azimuth_deg": 0.0,
+  "directional_moment_description": "Before multiplying by the Raman wavelength redistribution coefficient",
+  "pressure_hPa": 1013.25,
+  "aerosol_optical_depth_555": 0.1,
+  "chl_mg_m3": 5,
+  "tsm_g_m3": 1,
+  "aDOM440_m1": 0.05,
+  "sza_deg": 40.0,
+  "wind_m_s": 3.0,
+  "water_mu_nodes": 48,
+  "transmitted_sky_fourier_orders": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "records": [
+    {
+      "depth_m": 0.0,
+      "scalar_E0_direct_sky_scattered": [
+        0.5922627588130269,
+        0.1576153291215328,
+        0.11556209519189663
+      ],
+      "directional_Raman_moment_direct_sky_scattered": [
+        0.03985601728102852,
+        0.011562944511739367,
+        0.008791960125527477
+      ],
+      "unscattered_sky_fraction": 0.19204064882829694
+    },
+    {
+      "depth_m": 5.0,
+      "scalar_E0_direct_sky_scattered": [
+        6.982003555225301e-05,
+        1.5086901431806226e-05,
+        0.201442859663534
+      ],
+      "directional_Raman_moment_direct_sky_scattered": [
+        4.69850332833626e-06,
+        1.1575974701659988e-06,
+        0.01526802127863097
+      ],
+      "unscattered_sky_fraction": 7.578936516310038e-05
+    },
+    {
+      "depth_m": 15.0,
+      "scalar_E0_direct_sky_scattered": [
+        9.703118746628165e-13,
+        6.666975022154352e-13,
+        0.005110025517165289
+      ],
+      "directional_Raman_moment_direct_sky_scattered": [
+        6.529663779984031e-14,
+        5.3322451946079445e-14,
+        0.0004057550805579421
+      ],
+      "unscattered_sky_fraction": 1.314153647988065e-10
+    }
+  ],
+  "max_superposition_abs_error": 6.938893903907228e-18
+}

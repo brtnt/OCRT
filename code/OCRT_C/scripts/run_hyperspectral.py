@@ -188,6 +188,8 @@ def parser():
     result.add_argument("--plan-only", action="store_true", help="Print plan; do not run the engine or create outputs.")
     result.add_argument("--inelastic", choices=["none", "raman", "chl", "cdom", "all"], default="none",
                         help="Select a water inelastic component, or all three. --plan-only previews required wavelengths.")
+    result.add_argument("--inelastic-toa", action="store_true",
+                        help="Propagate generated water radiance through the coupled atmosphere to TOA and report its surface return.")
     result.add_argument("--chl-yield", type=float, help="Constant chlorophyll fluorescence yield (default model: Morrison).")
     result.add_argument("--inelastic-depth", type=float, help="Black-bottom source column depth in metres (default: 30).")
     result.add_argument("engine_args", nargs=argparse.REMAINDER, help="Native engine scene options after '--'.")
@@ -240,6 +242,8 @@ def prepare(args):
     engine_args.pop(0)
     if args.inelastic == "none" and (args.chl_yield is not None or args.inelastic_depth is not None):
         raise RunError("--chl-yield and --inelastic-depth require an active inelastic component.")
+    if args.inelastic_toa and args.inelastic == "none":
+        raise RunError("--inelastic-toa requires an active --inelastic component.")
     if args.chl_yield is not None and (args.inelastic not in ("chl","all") or not 0 <= args.chl_yield <= 1):
         raise RunError("--chl-yield requires chl or all and a yield in [0,1].")
     if args.inelastic_depth is not None and (not math.isfinite(args.inelastic_depth) or args.inelastic_depth <= 0):
@@ -258,6 +262,8 @@ def prepare(args):
         raise RunError(f"Engine does not exist: {exe}")
     if args.inelastic != "none":
         plan = inelastic_spectral_plan(wavelengths, args.inelastic, root if (root/"src/rt_inelastic_plan_limits.inc").is_file() else None)
+        if args.inelastic_toa:
+            plan["inelastic_toa"]=True
         print(f"[OCRT] 비탄성 산란({args.inelastic}) 선택으로 필수 여기 파장의 1 nm 탄성 시뮬레이션을 자동 활성화합니다.\n"
               f"[OCRT] 필수 여기 대역 {excitation_bands_text(plan['excitation_nm'])} nm. "
               f"출력 {len(wavelengths)}개, 여기 {len(plan['excitation_nm'])}개, "
@@ -497,7 +503,8 @@ def execute_inelastic(args, manifest, env, options):
                 count+=1
             _,diagnostics=compute(root,Path(manifest["engine"]["path"]),scene,args.inelastic,
                                   manifest["output_nm"],geometry,workers=args.workers,timeout=args.timeout,
-                                  constant_yield=args.chl_yield,depth=args.inelastic_depth,env=env,consume=output)
+                                  constant_yield=args.chl_yield,depth=args.inelastic_depth,env=env,consume=output,
+                                  toa=args.inelastic_toa)
         if count != len(geometry)*len(manifest["output_nm"]):
             raise RunError("Inelastic spectral grid is incomplete")
         final=outdir/"spectral_lut.csv"

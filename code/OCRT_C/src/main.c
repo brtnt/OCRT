@@ -208,6 +208,7 @@ static void usage(FILE *fp, const char *prog) {
         "  --wavelength NM    wavelength in nm [필수, 330..1100]\n"
         "  --inelastic MODE   none (기본) | raman | cdom | chl | all. 필수 여기 파장을 자동 추가\n"
         "  --plan-only        단일 장면의 분광 계획만 JSON으로 표시\n"
+        "  --inelastic-toa    비탄성 광원의 대기 재입사와 TOA 복사휘도 I,Q,U를 함께 계산\n"
         "  --chl-yield Y      엽록소 형광의 상수 양자수율(0..1). 생략하면 Morrison 모델\n"
         "  --inelastic-depth M   비탄성 계산의 공통 수심(m), 기본 30 m\n"
         "  --vza DEG          view zenith angle (deg, 단일 기하 모드)\n"
@@ -1989,6 +1990,7 @@ int main(int argc, char **argv) {
     const char *ccrr_compare_out = NULL;
 
     int have_sza = 0, have_vza = 0, have_raa = 0, have_wl = 0;
+    int inelastic_toa = 0;
     const char *inelastic_name = "none";
     int inelastic_process = RT_INELASTIC_NONE, inelastic_plan_only = 0;
     int inelastic_yield_given = 0;
@@ -2032,6 +2034,8 @@ int main(int argc, char **argv) {
                 fprintf(stderr, "error: --inelastic expects none, raman, cdom, chl, or all\n");
                 return 2;
             }
+        } else if (!strcmp(a, "--inelastic-toa")) {
+            inelastic_toa = 1;
         } else if (!strcmp(a, "--inelastic-depth")) {
             double depth = next_double(argc, argv, &i, a);
             if (!isfinite(depth) || depth <= 0) {
@@ -3198,6 +3202,10 @@ int main(int argc, char **argv) {
         return 2;
     }
 
+    if (inelastic_toa && inelastic_process == RT_INELASTIC_NONE) {
+        fprintf(stderr, "error: --inelastic-toa requires --inelastic raman, cdom, chl, or all\n");
+        return 2;
+    }
     if (inelastic_depth_given && inelastic_process == RT_INELASTIC_NONE) {
         fprintf(stderr, "error: --inelastic-depth requires an active --inelastic mode\n");
         return 2;

@@ -1,0 +1,49 @@
+{
+  "source_commit": "facb5faca23a6ea1c97ce7e0f47b49b7fd53e2d6",
+  "runtime_files": 10,
+  "source_sha256": {
+    "code/OCRT_C/scripts/inelastic_band_transport.py": "2c96a1368adc88483f0cedebffebf21ce4c53d567898d3b712f97ed41a8164ce",
+    "code/OCRT_C/scripts/inelastic_gas_bands.py": "c7dda92ad3347f97e53cfe91f054982d854acdd45f5d7f3ef4adcf87d13e4a18",
+    "code/OCRT_C/scripts/run_hyperspectral.py": "36e65bab6508cf8c03fbf41c26d1139ed3724aaf1b073aad9a5c2afb7616310a",
+    "code/OCRT_C/scripts/run_inelastic.py": "e837792c68456bfd8524b37e0e2a26ecd8f5a294a384b759aea50086180b07f1",
+    "code/OCRT_C/src/main.c": "2de02b80e641ee8b9c0c07fc69e1b37daa7303ca4c5771a46b7d6c5d73ffa333",
+    "code/OCRT_C/tools/inelastic_worker/rt_band_profile.c": "094b7fdb86ce57f36153695e2c10828b8a389acb694d9e2a426fa158b9e8aee7",
+    "code/OCRT_C/tools/inelastic_worker/rt_band_profile.h": "351f4b47817787a2887dd614167826a91eb90ea409e4383e39d51a9e9c803968",
+    "code/OCRT_C/tools/inelastic_worker/rt_volume_observation.c": "633a325af81ba7fb358b559d83941f9c23a1a7ff7f0f210a676d9bf5d106418c",
+    "code/OCRT_C/tools/inelastic_worker/rt_volume_observation.h": "d6af689238c26f858c7528377ce9bfa8a0648253682c72896549871b23e1fed0",
+    "code/OCRT_C/tools/inelastic_worker/transport.patch": "4a4966f082b1f174b952c04c181f4c67e6af148f1c08a64df71e0bff9a578cb6"
+  },
+  "hydrosol_archive_sha256": "8614207e4ca741a16b47aadddd8046e94e6649b7a6bb3e5243ed0e978d9bb0bb",
+  "binaries_built_from_source": [
+    "ocrt.exe",
+    "ocrt_inelastic_rt.exe",
+    "ocrt_inelastic.dll"
+  ],
+  "relative_tolerance": 2e-10,
+  "absolute_tolerance": 1e-18,
+  "coupling_residual_absolute_tolerance": 1e-15,
+  "measurements": {
+    "443": {
+      "compared_fields": 56,
+      "exact_fields": 56,
+      "signed_differences": {},
+      "wall_seconds": 13.989,
+      "Ltoa_inelastic_I": 2.713331468088682e-05,
+      "Ltoa_total_I": 0.05442978538985863,
+      "Ed_return_air": 1.653542009694266e-05,
+      "coupling_iterations": 4.0,
+      "gas_band_treatment": "outside_band"
+    },
+    "761": {
+      "compared_fields": 56,
+      "exact_fields": 56,
+      "signed_differences": {},
+      "wall_seconds": 73.656,
+      "Ltoa_inelastic_I": 1.907974510545286e-07,
+      "Ltoa_total_I": 0.0011886451450564338,
+      "Ed_return_air": 8.392437498056718e-09,
+      "coupling_iterations": 3.0,
+      "gas_band_treatment": "integrated_1nm"
+    }
+  }
+}

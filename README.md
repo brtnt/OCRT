@@ -17,6 +17,8 @@ constituent phase functions in mixed atmospheres. Details:
 `docs/status/OCRT_MIGRATION_STATUS_2026-08-23.md` §14–§14.1 and
 `code/OCRT_C/validation/ipss_2026-09-05/OCRT_IPSS_REPLACEMENT_RECORD_2026-09-05.md`.
 
+For Raman scattering, CDOM fluorescence and chlorophyll fluorescence, add `--inelastic-toa` to an active inelastic run to calculate the emitted Stokes radiance at the top of the atmosphere and its return to the ocean. [Build and run](docs/technical/OCRT_INELASTIC_INSTALL.md)
+
 ## Repository layout
 
 | Path | Contents |

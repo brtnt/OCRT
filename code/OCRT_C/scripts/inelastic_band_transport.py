@@ -59,7 +59,8 @@ def simpson_wavelengths(center):
     return (center - .5, center - .25, center, center + .25, center + .5)
 
 
-def band_observation(center, view, groups, volume, elastic):
+def band_observation(center, view, groups, volume, elastic, *, toa_groups=None, toa_solar_groups=None,
+                     coupled_volume=None, toa_elastic=None, flux=None, node_map=map):
     """Integrate surface radiances and irradiance separately before forming Rrs."""
     spectra = [volume(w, view) for w in simpson_wavelengths(center)]
     row = spectra[2].copy()
@@ -86,4 +87,25 @@ def band_observation(center, view, groups, volume, elastic):
         row["elastic_rrs_"+stokes] = elastic_lw / row["Ed_air"]
         row["delta_rrs_"+stokes] = row["Lu_air_"+stokes] / row["Ed_air"]
         row["total_rrs_"+stokes] = (elastic_lw + row["Lu_air_"+stokes]) / row["Ed_air"]
+    if toa_groups is not None:
+        # Outgoing source tables already contain the incident solar excitation.
+        # Use ordinary wavelength widths for their radiances and returned flux.
+        def emitted_node(node):
+            _,w,width,profile=node
+            return width,coupled_volume(w,view,profile)
+        def solar_node(node):
+            _,w,weight,profile=node
+            return weight,toa_elastic(w,view,profile)
+        emitted=list(node_map(emitted_node,toa_groups))
+        solar_toa=list(node_map(solar_node,toa_solar_groups))
+        def source_integral(key):
+            return fsum(width*r[key] for width,r in emitted)
+        row["Ed_return_air"],flux_iterations,flux_residual=flux
+        for stokes in "IQU":
+            row["Lu_coupled_air_"+stokes] = source_integral("Lu_coupled_air_"+stokes)
+            row["Ltoa_elastic_"+stokes] = fsum(weight*r["Ltoa_per_F0_"+stokes] for weight,r in solar_toa)
+            row["Ltoa_inelastic_"+stokes] = source_integral("Ltoa_inelastic_"+stokes)
+            row["Ltoa_total_"+stokes] = row["Ltoa_elastic_"+stokes] + row["Ltoa_inelastic_"+stokes]
+        row["coupling_iterations"] = max(flux_iterations,max(r["coupling_iterations"] for _,r in emitted))
+        row["coupling_residual"] = max(flux_residual,max(r["coupling_residual"] for _,r in emitted))
     return row

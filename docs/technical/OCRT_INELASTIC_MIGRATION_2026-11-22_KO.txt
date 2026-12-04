@@ -1,5 +1,10 @@
 OCRT 해수 비탄성 산란 | 다른 개발 세션을 위한 코드 인계 | 2026-11-22
 
+해수 비탄성 TOA 및 대기 재입사
+직접 실행기와 초분광 실행기에 --inelastic-toa를 추가했다. 광원은 기존 여기장을 사용한다. 방출 파장에서는 방향별 수중·대기 Stokes 경계장을 반복 교환하고 TOA의 탄성·비탄성·합계 복사휘도, 수면의 귀환 조도 및 재입사 포함 Rrs를 출력한다. 운영 파일은 code/OCRT_C/src/main.c, scripts/run_inelastic.py 및 run_hyperspectral.py, scripts/inelastic_*band*.py와 tools/inelastic_worker/의 소스 및 transport.patch이다. 실행에는 build/ocrt_x86-64-v3.exe와 같은 폴더의 ocrt_inelastic_rt.exe를 사용한다.
+실행 예시와 필드는 code/OCRT_C/docs/OCRT_HYPERSPECTRAL_MODE.md 맨 위에 있다. 독립 검증 및 예시 결과는 docs/validation/inelastic_toa_2026-12-03/REVIEW_KO.md, 설치와 빌드는 docs/technical/OCRT_INELASTIC_INSTALL.md에 설명했다.
+
+
 2026-12-03 산소·수증기 1 nm 밴드 운영 반영
 직접 실행기와 초분광 실행기에서 비탄성 성분을 활성화하면 지원되는 산소·수증기 대역에서 물이탈 복사휘도와 수면 직상 하향조도를 별도 적분한다. 사용자 실행 옵션은 동일하다. 수중 여기장/방출 드라이버는 code/OCRT_C/scripts/run_inelastic.py, 적분 계산은 같은 폴더의 inelastic_band_transport.py, 고도별 기체 적분점은 inelastic_gas_bands.py를 본다. 네이티브 보조 실행기는 build/ocrt_inelastic_rt.exe, 재빌드 소스는 tools/inelastic_worker/이다. 배포에 필요한 광학두께표와 태양광 가중치는 code/OCRT_Inelastic/data/gas_bands/의 spectra.json 및 모든 npz 파일이다. 운영 실행에는 과거 검토 폴더가 필요하지 않다.
 적용 대기·기체 칼럼과 출력별 상태(gas_band_treatment)는 code/OCRT_C/docs/OCRT_HYPERSPECTRAL_MODE.md에 설명했다. 검증 보고서·771파장 CSV·배포 해시는 docs/validation/gas_band_operational_2026-12-03/, 변경 직전 원본은 backups/OCRT_GAS_BAND_OPERATIONAL_2026-12-03.zip에 있다.

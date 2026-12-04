@@ -1,0 +1,19 @@
+{
+  "wall_seconds": 492.369164,
+  "workers": 4,
+  "phase_truncation": false,
+  "relative_inelastic_percent": 0.0773134991470713,
+  "relative_return_flux_percent": 0.002056985841352268,
+  "surface_emission_increase_percent": 0.32971705936000184,
+  "elastic_independent_error": {
+    "I": 0.0,
+    "Q": 0.0,
+    "U": 0.0
+  },
+  "toa_stokes_sum_error": {
+    "I": 1.565316886525947e-18,
+    "Q": 4.148343859177936e-19,
+    "U": 1.2790197503539935e-19
+  },
+  "worker_hash": "551EA11A15EFC54536699F7734433B3A54F8AA7452AB4850FBDC33B0AD39A24D"
+}

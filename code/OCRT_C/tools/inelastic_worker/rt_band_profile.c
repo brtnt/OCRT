@@ -70,7 +70,16 @@ double rt_band_profile_layer(const rt_absorption_t *state, double z_lo, double z
     return tau;
 }
 
-int rt_band_elastic_print(double wavelength, double native_f0, const rt_result_t *r) {
+void rt_band_elastic_toa(const rt_result_t *r, double sza_deg, double f0, double toa[3]) {
+    /* The public ocean reflectances apply the atmospheric and water-source
+     * normalization separately. Raw ocean I_TOA combines unlike conventions. */
+    const double irradiance = f0*cos(sza_deg*RT_F_SOLAR_PI/180.0)/RT_F_SOLAR_PI;
+    toa[0] = r->rho_I*irradiance;
+    toa[1] = r->rho_Q*irradiance;
+    toa[2] = r->rho_U*irradiance;
+}
+
+int rt_band_elastic_print(double wavelength, double sza_deg, double native_f0, const rt_result_t *r) {
     if (!r->converged || !isfinite(native_f0) || native_f0 <= 0.0) {
         fprintf(stderr, "band elastic transport: unconverged solve or invalid incident flux\n");
         return -1;
@@ -85,9 +94,13 @@ int rt_band_elastic_print(double wavelength, double native_f0, const rt_result_t
         fprintf(stderr, "band elastic transport: invalid surface irradiance or water-leaving Stokes vector\n");
         return -1;
     }
+    double toa[3];
+    rt_band_elastic_toa(r, sza_deg, 1.0, toa);
     printf("OCRT_BAND_ELASTIC wavelength_nm=%.17g Ed_per_F0=%.17g "
            "Ed_direct_per_F0=%.17g Ed_diffuse_per_F0=%.17g "
-           "Lu_per_F0_I=%.17g Lu_per_F0_Q=%.17g Lu_per_F0_U=%.17g\n",
-           wavelength, ed, direct, diffuse, i, q, u);
+           "Lu_per_F0_I=%.17g Lu_per_F0_Q=%.17g Lu_per_F0_U=%.17g "
+           "Ltoa_per_F0_I=%.17g Ltoa_per_F0_Q=%.17g Ltoa_per_F0_U=%.17g\n",
+           wavelength, ed, direct, diffuse, i, q, u,
+           toa[0], toa[1], toa[2]);
     return 0;
 }

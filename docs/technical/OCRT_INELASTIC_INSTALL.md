@@ -34,3 +34,10 @@ Pop-Location
 The preview lists required excitation wavelengths. The second run computes the 761 nm observation; `gas_band_treatment` reports how the output was evaluated. The source library reads its native DLL from `code/OCRT_Inelastic/lib/`. The public executable locates the Python driver and `build/ocrt_inelastic_rt.exe` relative to its installation.
 
 The operating benchmark uses additional water-grid and depth settings. Its reported 761 nm total Rrs at SZA 40° was 0.000210434 sr⁻¹. The smoke test above uses the driver's default water-grid settings. The operating manual documents output definitions, supported gas columns and the interpretation of the 1 nm response. [Operating manual](../../code/OCRT_C/docs/OCRT_HYPERSPECTRAL_MODE.md) · [Benchmark and validation](../validation/gas_band_operational_2026-12-03/REVIEW_KO.md)
+
+
+## Optional atmospheric transport of the emitted light
+
+After rebuilding both C executables, add `--inelastic-toa` to an active point run. For the 761 nm scene above, run `.\build\ocrt_x86-64-v3.exe @scene --inelastic-toa` from `code/OCRT_C`. With the hyperspectral runner, put the switch before the scene separator `--`.
+
+The result includes the inelastic, elastic and total Stokes radiances at TOA in W m⁻² sr⁻¹ nm⁻¹, and the downwelling irradiance returned by the atmosphere. The existing optical data installations also serve this mode. [Output definitions](../../code/OCRT_C/docs/OCRT_HYPERSPECTRAL_MODE.md) · [Validation](../validation/inelastic_toa_2026-12-03/REVIEW_KO.md)

@@ -329,3 +329,8 @@ patches·매니페스트), `code/OCRT_Python`(코드·문서·테스트·소형 
 ## 2026-12-03 coupled inelastic release
 
 Install data-v1 first, then apply the five versioned C hydrosol tables. See the [installation guide](../technical/OCRT_INELASTIC_INSTALL.md) and [operational comparison](../validation/gas_band_operational_2026-12-03/REVIEW_KO.md).
+
+
+## 2026-12-04 비탄성광 대기상단 전파
+
+기존 비탄성 실행에 `--inelastic-toa`를 추가하면 방출 파장에서 대기상단 I·Q·U와 수면 귀환 조도를 계산한다. 기존 광학표를 계속 사용한다. [설치 및 빌드](../technical/OCRT_INELASTIC_INSTALL.md) · [수면 및 TOA 검증](../validation/inelastic_toa_2026-12-03/REVIEW_KO.md)

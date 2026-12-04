@@ -1,0 +1,12 @@
+{
+  "fields": 56,
+  "exactly_equal": 50,
+  "absolute_differences": {
+    "Lu_air_Q": 6.617444900424222e-24,
+    "Lu_water_Q": 3.970466940254533e-23,
+    "delta_rrs_Q": 5.293955920339377e-23,
+    "Lu_coupled_air_Q": 6.617444900424222e-24,
+    "Ltoa_inelastic_Q": 1.6543612251060553e-24,
+    "coupling_residual": 1.4896886021915576e-16
+  }
+}

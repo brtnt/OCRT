@@ -14,6 +14,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from threading import Lock
 import time
 
 
@@ -52,7 +53,7 @@ def assigned_wavelengths(wavelengths):
 
 
 def compute(root, engine, scene, mode, wavelengths, views, *, workers=1, timeout=3600,
-            constant_yield=None, depth=None, env=None, consume=None):
+            constant_yield=None, depth=None, env=None, consume=None, toa=False):
     """Use one per-call excitation cache shared by every output wavelength and observer."""
     import numpy as np
     from inelastic_gas_bands import GasBands
@@ -79,12 +80,14 @@ def compute(root, engine, scene, mode, wavelengths, views, *, workers=1, timeout
         raise ValueError("Coupled IPSS surface feedback is unavailable for inelastic transport")
     if value_of(scene,"--q-convention","1")!="1":
         raise ValueError("Water inelastic Stokes tensors require OCRT --q-convention 1")
-    if any(arg.startswith(("--review-","--band-","--batch","--output","--lut","--ccrr-compare","--inelastic"))
+    if any(arg.startswith(("--review-","--band-","--volume-toa","--batch","--output","--lut","--ccrr-compare","--inelastic"))
            or arg in {"--plan-only","--vza-gap","--raa-gap","--vza","--raa","--wavelength","--help","--version"}
            for arg in scene):
         raise ValueError("Conflicting view, output or execution-mode switch in the native scene")
     if not views or any(not all(math.isfinite(float(v)) for v in view) for view in views):
         raise ValueError("At least one finite observer geometry is required")
+    if toa and any(not 0 <= float(view[0]) < 90 for view in views):
+        raise ValueError("Coupled TOA observations require 0 <= VZA < 90 degrees")
     outputs=assigned_wavelengths(wavelengths)
     if mode not in ("chl","cdom","raman","all"):
         raise ValueError("Choose chl, cdom, raman or all")
@@ -93,7 +96,20 @@ def compute(root, engine, scene, mode, wavelengths, views, *, workers=1, timeout
                  raman="water" if mode in ("all","raman") else "off")
     gas=GasBands(root,scene)
     band_outputs=[w for w in outputs if gas.band(w)]
-    transport_waves=list(dict.fromkeys([*outputs, *(v for w in band_outputs for v in simpson_wavelengths(w))]))
+    # The elastic illumination and the already-excited water source have
+    # different spectral weights. Build each source at its actual emission node.
+    outgoing_nodes={}
+    flux_view=(math.degrees(math.acos(2./3.)),0.)
+    vzas={float(view[0]) for view in views}
+    if toa:
+        for w in outputs:
+            if gas.treatment(w)=="native_unsupported":
+                raise ValueError(f"Resolved 1 nm target gas profiles are unavailable at {w:g} nm for this atmosphere/column")
+        for w in band_outputs:
+            for vza in sorted(vzas | {flux_view[0]}):
+                outgoing_nodes[w,vza]=list(gas.emission_nodes(w,vza))
+    transport_waves=list(dict.fromkeys([*outputs, *(v for w in band_outputs for v in simpson_wavelengths(w)),
+                                       *(v for group in outgoing_nodes.values() for _,v,_,_ in group)]))
     plan=make_plan(transport_waves,opts)
     existing_depths=[float(value_of(scene,key)) for key in ("--debug-water-max-depth","--debug-water-min-depth") if key in scene]
     if len(set(existing_depths))>1 or (depth is not None and existing_depths and depth!=existing_depths[0]):
@@ -148,6 +164,26 @@ def compute(root, engine, scene, mode, wavelengths, views, *, workers=1, timeout
         folder=Path(folder)
         excitation_groups=prepare_groups(gas,required,folder,excitation=True)
         emission_groups=prepare_groups(gas,band_outputs,folder)
+        def toa_profiles(nodes,role,j,center):
+            species="h2o" if gas.band(center)=="h2o" else "o2"
+            group=[]
+            for i,(segment,w,weight,profile) in enumerate(nodes):
+                path=folder/f"{role}_{j}_{i}.txt"
+                np.savetxt(path,profile,fmt="%.17g")
+                group.append((segment,w,weight,("--band-gas-profile",species,path)))
+            if not group or any(not math.isfinite(wt) or wt<=0 for _,_,wt,_ in group):
+                raise ValueError(f"Invalid {role} gas quadrature at {center:g} nm")
+            return group
+        outgoing_groups={}
+        toa_solar_groups={}
+        for j,((center,vza),nodes) in enumerate(outgoing_nodes.items()):
+            group=toa_profiles(nodes,"outgoing",j,center)
+            if not math.isclose(math.fsum(item[2] for item in group),1.,rel_tol=1e-10):
+                raise ValueError(f"Invalid geometric emission weights at {center:g} nm, VZA {vza:g}")
+            outgoing_groups[center,vza]=group
+            if vza in vzas:
+                toa_solar_groups[center,vza]=toa_profiles(gas.toa_solar_nodes(center,vza),"toa_solar",j,center)
+        outgoing_nodes.clear()
         for message in gas.diagnostics:
             print(f"[OCRT] {message}",file=sys.stderr,flush=True)
         def capture(j):
@@ -244,9 +280,10 @@ def compute(root, engine, scene, mode, wavelengths, views, *, workers=1, timeout
             if not np.isfinite(list(result.values())).all() or result["wavelength_nm"]!=w:
                 raise ValueError(f"Invalid {marker} observation at {w:g} nm, {view}")
             return result
-        def volume(w,view):
+        def volume(w,view,profile=(),*,couple=False):
             stdout=invoke(worker,root,[*scene,"--vza",view[0],"--raa",view[1],
-                          "--wavelength",w,"--review-emission-f0",F0(w),"--review-volume-source",tables[w]],
+                          "--wavelength",w,*profile,"--review-emission-f0",F0(w),"--review-volume-source",tables[w],
+                          *(["--volume-toa"] if couple else [])],
                           base_env,timeout)
             r=parse(stdout,"OCRT_VOLUME_RESULT",w,view)
             if (r["converged"]!=1 or r["Ed_air"]<=0 or r["f0"]!=F0(w)
@@ -256,21 +293,63 @@ def compute(root, engine, scene, mode, wavelengths, views, *, workers=1, timeout
                 if (not np.isclose(r["delta_rrs_"+k],r["Lu_air_"+k]/r["Ed_air"],rtol=5e-13,atol=1e-30)
                         or not np.isclose(r["total_rrs_"+k],r["elastic_rrs_"+k]+r["delta_rrs_"+k],rtol=5e-13,atol=1e-30)):
                     raise ArithmeticError(f"Inconsistent {k} reflectance at {w:g} nm")
+                if couple and not math.isclose(r["Ltoa_total_"+k],r["Ltoa_elastic_"+k]+r["Ltoa_inelastic_"+k],
+                                               rel_tol=5e-13,abs_tol=1e-28):
+                    raise ArithmeticError(f"Inconsistent TOA {k} radiance at {w:g} nm, {view}")
             return r
         # Adjacent 1 nm response windows share an endpoint. Keep this cache
         # bounded even for a streaming, multi-view angular LUT.
         cached_volume=lru_cache(maxsize=512)(volume)
-        def elastic(w,view,profile):
+        flux_locks={w:Lock() for w in band_outputs} if toa else {}
+        reference_requested=flux_view in {tuple(map(float,v)) for v in views}
+        @lru_cache(maxsize=None)
+        def band_flux(center):
+            # Ed is hemispheric. Use one observer-independent gas quadrature,
+            # matched at the mean cosine of the planar flux integral, 2/3.
+            weighted=[]
+            reference_rows={}
+            iterations=residual=0.
+            def solve_flux_node(node):
+                _,nm,width,profile=node
+                return width,profile,volume(nm,flux_view,profile,couple=True)
+            for width,profile,row in node_map(solve_flux_node,outgoing_groups[center,flux_view[0]]):
+                weighted.append(width*row["Ed_return_air"])
+                iterations=max(iterations,row["coupling_iterations"])
+                residual=max(residual,row["coupling_residual"])
+                if reference_requested:
+                    reference_rows[profile]=row
+            return math.fsum(weighted),iterations,residual,reference_rows
+        def elastic(w,view,profile,*,toa_band=False):
             stdout=invoke(worker,root,[*scene,"--vza",view[0],"--raa",view[1],"--wavelength",w,
-                                       *profile,"--band-elastic"],base_env,timeout)
+                                       *profile,"--band-toa-elastic" if toa_band else "--band-elastic"],base_env,timeout)
             return parse(stdout,"OCRT_BAND_ELASTIC",w,view)
         def observe(task):
             i,view=task
             w=outputs[i]
             if w in emission_groups:
-                r=band_observation(w,tuple(view),emission_groups[w],cached_volume,elastic)
+                flux=None
+                if toa:
+                    # Multiple RAA/VZA tasks in this band can arrive together.
+                    with flux_locks[w]:
+                        flux=band_flux(w)
+                def coupled_source(nm,v,p):
+                    if v==flux_view:
+                        return flux[3][p]
+                    return volume(nm,v,p,couple=True)
+                r=band_observation(w,tuple(view),emission_groups[w],cached_volume,elastic,
+                                   toa_groups=outgoing_groups.get((w,float(view[0]))),
+                                   toa_solar_groups=toa_solar_groups.get((w,float(view[0]))),
+                                   coupled_volume=coupled_source,toa_elastic=lambda nm,v,p: elastic(nm,v,p,toa_band=True),
+                                   flux=flux[:3] if flux else None,node_map=node_map)
             else:
-                r=volume(w,view)
+                r=volume(w,view,couple=toa)
+            if toa:
+                r["Ed_coupled_air"]=r["Ed_air"]+r["Ed_return_air"]
+                if not math.isfinite(r["Ed_coupled_air"]) or r["Ed_coupled_air"]<=0:
+                    raise ValueError(f"Invalid coupled surface irradiance at {w:g} nm, {view}")
+                for k in "IQU":
+                    lw_elastic=r["elastic_rrs_"+k]*r["Ed_air"]
+                    r["coupled_rrs_"+k]=(lw_elastic+r["Lu_coupled_air_"+k])/r["Ed_coupled_air"]
             band = ("O2_B" if 684<=w<=698 else "O2_A" if 748<=w<=781 else
                     "H2O" if 927<=w<=958 else "unflagged")
             return dict(sza_deg=float(value_of(scene,"--sza")),vza_deg=float(view[0]),raa_deg=float(view[1]),mode=mode,
@@ -278,10 +357,15 @@ def compute(root, engine, scene, mode, wavelengths, views, *, workers=1, timeout
                         gas_band_treatment=gas.treatment(w))
         rows=[]
         with ThreadPoolExecutor(workers) as pool:
+            # For a single gas-band observation, submit the independent native
+            # sub-band solves instead. Both routes use exactly one worker pool.
+            single_band=toa and len(outputs)==len(views)==1 and outputs[0] in emission_groups
+            node_map=pool.map if single_band else map
+            observation_map=map if single_band else pool.map
             pending=((i,view) for i in range(len(outputs)) for view in views)
             # Bound submitted work and RAM without serializing sparse-angle spectral runs.
             while tasks:=list(islice(pending,2*workers)):
-                for result in pool.map(observe,tasks):
+                for result in observation_map(observe,tasks):
                     if consume is None:
                         rows.append(result)
                     else:
@@ -301,6 +385,12 @@ def compute(root, engine, scene, mode, wavelengths, views, *, workers=1, timeout
                      gas_band_diagnostics=list(gas.diagnostics),
                      max_excitation_residual=max_residual,excitation_seconds=after_fields-start,
                      source_seconds=after_sources-after_fields,emission_seconds=end-after_sources,elapsed_seconds=end-start)
+    if toa:
+        diagnostics.update(inelastic_toa=True,
+                           toa_radiance_units="W m-2 nm-1 sr-1", surface_irradiance_units="W m-2 nm-1",
+                           toa_spectral_sampling="Separate solar-weighted elastic and wavelength-weighted emission solves in resolved 1 nm gas bands.",
+                           gas_band_return_flux_reference_mu=2./3.,gas_band_return_flux_reference_raa_deg=0.,
+                           toa_resolved_bands_nm=list(emission_groups))
     return rows,diagnostics
 
 
@@ -338,6 +428,9 @@ def main():
     args=parser.parse_args(sys.argv[1:i])
     scene=sys.argv[i+1:]
     mode=pop_option(scene,"--inelastic")
+    toa="--inelastic-toa" in scene
+    if toa:
+        scene.remove("--inelastic-toa")
     native_wave=pop_option(scene,"--wavelength")
     if bool(args.wavelengths)==bool(native_wave):
         raise ValueError("Provide exactly one of native --wavelength and driver --wavelengths")
@@ -360,7 +453,7 @@ def main():
     rows,stats=compute(args.root,args.engine,scene,mode,args.wavelengths or [native_wave],[(float(vza),float(raa))],
                        workers=args.workers,timeout=args.timeout,
                        constant_yield=None if constant_yield is None else float(constant_yield),
-                       depth=None if depth is None else float(depth))
+                       depth=None if depth is None else float(depth),toa=toa)
     if csv_path:
         save_csv(csv_path,rows)
     if len(rows)==1:

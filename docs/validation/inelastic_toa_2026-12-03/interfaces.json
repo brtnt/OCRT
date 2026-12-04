@@ -1,0 +1,9 @@
+{
+  "raman_wavelengths": 24,
+  "chl_wavelengths": 331,
+  "cdom_wavelengths": 161,
+  "all_wavelengths": 371,
+  "elastic_stdout_identical": true,
+  "disabled_component_rejected": true,
+  "hyperspectral_preview": true
+}

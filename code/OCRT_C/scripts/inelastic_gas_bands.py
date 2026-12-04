@@ -41,14 +41,16 @@ def _stratum(wave, tau, solar, lo, hi, step):
     snapped = np.rint(end_idx).astype(int)
     if np.all(np.abs(end_idx - snapped) < 1e-7):
         section = slice(snapped[0], snapped[1]+1)
-        weight = step * solar[section].copy()
+        weight = (np.full(wave[section].shape, step) if solar is None
+                  else step * solar[section].copy())
         weight[[0, -1]] *= .5
         return wave[section], tau[section], weight
     inner = wave[np.searchsorted(wave,lo,side="right"):np.searchsorted(wave,hi,side="left")]
     w = np.r_[lo, inner, hi]
     edges = np.diff(w)
     width = .5 * (np.r_[edges, 0.] + np.r_[0., edges])
-    return w, np.interp(w, wave, tau), width * np.interp(w, wave, solar)
+    weight = width if solar is None else width * np.interp(w, wave, solar)
+    return w, np.interp(w, wave, tau), weight
 
 
 def _profile_at(x, wave, layers):
@@ -168,14 +170,6 @@ class GasBands:
     def nodes(self, wavelength_nm, excitation=False):
         center = float(wavelength_nm)
         gas = self.band(center)
-        if gas is None:
-            raise ValueError(f"No resolved 1 nm gas band at {center:g} nm for this scene")
-        key = self._water_key if gas == "h2o" else gas
-        info = self._meta["assets"][key]
-        with self._lock:
-            if key not in self._spectra:
-                self._spectra[key] = _spectrum(self.directory, info)
-        wave, tau, layers, solar, z, column = self._spectra[key]
         if excitation:
             segments, groups = 2, 4
         elif gas == "o2a":
@@ -184,23 +178,85 @@ class GasBands:
             segments, groups = 1, (4 if self.sza > 70 and 760. < center < 762. else 2)
         else:
             segments, groups = 4, 2
+        return self._quadrature(center, gas, segments, groups, self.mu, solar_weighted=True)
+
+    def emission_nodes(self, wavelength_nm, vza_deg, *, groups=4):
+        """Return nodes for a water-generated radiance, weighted in nm.
+
+        Match the upward line transmittance at the specified viewing zenith.
+        The four contiguous spectral segments also resolve changes in emission.
+        """
+        if not math.isfinite(vza_deg) or not 0 <= vza_deg < 90:
+            raise ValueError("Resolved upward gas transport requires VZA in [0, 90) degrees")
+        if not isinstance(groups, int) or not 1 <= groups <= 64:
+            raise ValueError("The number of emission opacity groups must be in [1, 64]")
+        center = float(wavelength_nm)
+        return self._quadrature(center, self.band(center), 4, groups,
+                                math.cos(math.radians(vza_deg)), solar_weighted=False, heights=True)
+
+    def toa_solar_nodes(self, wavelength_nm, vza_deg, *, groups=16):
+        """Match solar down + observer up transmission above every AFGL interface."""
+        if not isinstance(groups, int) or not 1 <= groups <= 128:
+            raise ValueError("The number of TOA solar opacity groups must be in [1, 128]")
+        if not math.isfinite(vza_deg) or not 0 <= vza_deg < 90:
+            raise ValueError("Resolved TOA transport requires VZA in [0, 90) degrees")
+        center = float(wavelength_nm)
+        mu_view = math.cos(math.radians(vza_deg))
+        mu_path = 1. / (1./self.mu + 1./mu_view)
+        return self._quadrature(center, self.band(center), 4, groups, mu_path,
+                                solar_weighted=True, heights=True, log_opacity=True)
+
+    def _quadrature(self, center, gas, segments, groups, mu, *, solar_weighted,
+                    heights=False, log_opacity=False):
+        if gas is None:
+            raise ValueError(f"No resolved 1 nm gas band at {center:g} nm for this scene")
+        key = self._water_key if gas == "h2o" else gas
+        info = self._meta["assets"][key]
+        with self._lock:
+            if key not in self._spectra:
+                self._spectra[key] = _spectrum(self.directory, info)
+        wave, tau, layers, solar, z, column = self._spectra[key]
         result = []
         for seg in range(segments):
             lo = center - .5 + seg/segments
-            w, t, sw = _stratum(wave, tau, solar, lo, lo+1/segments, info["step_nm"])
+            w, t, sw = _stratum(wave, tau, solar if solar_weighted else None, lo, lo+1/segments, info["step_nm"])
             order = np.argsort(t, kind="stable")
+            if heights:
+                # An elastic photon may be scattered at any altitude. Match the
+                # cumulative optical depth above *each* interface, retaining the
+                # spectral correlation of the layers within every opacity group.
+                left = max(0, wave.searchsorted(w[0])-1)
+                right = min(wave.size, wave.searchsorted(w[-1])+1)
+                local = np.array([np.interp(w, wave[left:right], layer[left:right]) for layer in layers])
+                above = np.cumsum(local[::-1, order], axis=0)[::-1]
             t, w, sw = t[order], w[order], sw[order]
-            cuts = np.r_[0, 1+np.searchsorted(np.cumsum(sw), sw.sum()*np.arange(1,groups)/groups), len(w)]
+            if log_opacity:
+                # Resolve transparent wings and the opaque line cores, where
+                # only a thin high-altitude column contributes to TOA sunlight.
+                opacity = np.log1p(t/mu)
+                edges = np.linspace(opacity[0],opacity[-1],groups+1)[1:-1]
+                cuts = np.r_[0,np.searchsorted(opacity,edges),len(w)]
+            else:
+                cuts = np.r_[0, 1+np.searchsorted(np.cumsum(sw), sw.sum()*np.arange(1,groups)/groups), len(w)]
             for a, b in zip(cuts[:-1], cuts[1:]):
+                if a >= b:
+                    continue
                 dt, weight = t[a:b], sw[a:b]
                 # Shift by the minimum to retain deep line cores at long slant paths.
-                smallest = dt[0]
-                trans = np.average(np.exp(-(dt-smallest)/self.mu), weights=weight)
-                effective = max(0., smallest - self.mu*math.log(trans))
-                i = a + int(np.argmin(abs(dt-effective)))
-                profile = _profile_at(w[i], wave, layers)
-                if t[i] > 0:
-                    profile = profile * (effective/t[i])
+                if heights:
+                    columns = above[:, a:b]
+                    floor = columns.min(axis=1)
+                    trans = np.average(np.exp(-(columns-floor[:,None])/mu), axis=1, weights=weight)
+                    cum_tau = floor - mu*np.log(trans)
+                    profile = np.maximum(0., cum_tau - np.r_[cum_tau[1:],0.])
+                else:
+                    smallest = dt[0]
+                    trans = np.average(np.exp(-(dt-smallest)/mu), weights=weight)
+                    effective = max(0., smallest - mu*math.log(trans))
+                    i = a + int(np.argmin(abs(dt-effective)))
+                    profile = _profile_at(w[i], wave, layers)
+                    if t[i] > 0:
+                        profile = profile * (effective/t[i])
                 node = float(np.average(w[a:b], weights=weight))
                 result.append((seg, node, float(weight.sum()), np.column_stack((z[:-1], z[1:], profile, column))))
         return result
