@@ -25,10 +25,11 @@ int main(void) {
     /* CDOM knot interpolation + trapezoids; Raman reference integrates the
        shift distribution directly in cm^-1 rather than incident nm. */
     if (fabs(chl-analytic_chl)>1e-16 || fabs(cdom-1.3696479448044061e-6)>1e-16 ||
-        fabs(raman[0]-4.8621514959338544e-6)>1e-15 ||
-        fabs(raman[1]+2.6725733388245689e-6)>1e-15 || fabs(raman[2])>1e-16) return 3;
-    if (oi_water_loss(488.,.02,.005,0,&a,&extinction) || fabs(extinction-.02527)>1e-14 ||
-        oi_water_loss(488.,.02027,.005,1,&a,&extinction) || fabs(a-.02)>1e-14 ||
+        fabs(raman[0]-5.2358734351254689e-6)>1e-15 ||
+        fabs(raman[1]+2.8779966563934696e-6)>1e-15 || fabs(raman[2])>1e-16) return 3;
+    const double b488 = 2.9075314265014597e-4;
+    if (oi_water_loss(488.,.02,.005,0,&a,&extinction) || fabs(extinction-(.025+b488))>1e-14 ||
+        oi_water_loss(488.,.02+b488,.005,1,&a,&extinction) || fabs(a-.02)>1e-14 ||
         oi_water_loss(488.,.02,.005,2,&a,&extinction)==0) return 4;
     double uv[14], uv_row[14], bounds[2], integral=0.;
     if (oi_raman_excitation_bounds(330.,bounds) ||

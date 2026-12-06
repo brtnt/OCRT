@@ -41,7 +41,7 @@
     "CDOM": 40,
     "Morrison": 8
   },
-  "platform": "Windows-11-10.0.26200-SP0",
+  "platform": "Windows-11-10.0.26300-SP0",
   "numpy": "2.3.5",
   "python": "3.13.9",
   "quadrature": {
@@ -51,7 +51,7 @@
     ],
     "seven_sigma_tail_mass": 6.527268084967532e-13,
     "raman_phase_4pi_relative_error": 0.0,
-    "raman_lambda_vs_shift_max_relative_error": 1.0633687824019026e-13
+    "raman_lambda_vs_shift_max_relative_error": 1.062293903184788e-13
   },
   "convergence_1nm_vs_025nm": {
     "chl": {
@@ -115,30 +115,30 @@
       }
     },
     "raman": {
-      "peak_reference_I": 0.00012712030480219275,
-      "percentage_mask_min_abs": 1.2712030480219274e-10,
+      "peak_reference_I": 0.00013689121524400734,
+      "percentage_mask_min_abs": 1.3689121524400734e-10,
       "stokes": {
         "I": {
-          "max_abs": 4.1118805287217695e-11,
-          "bias": -8.515847489599479e-12,
-          "max_over_component_I": 3.2346370905262665e-07,
-          "mean_abs_percent": 9.374250822919064e-05,
+          "max_abs": 4.427934022455072e-11,
+          "bias": -9.17040525909171e-12,
+          "max_over_component_I": 3.234637090891713e-07,
+          "mean_abs_percent": 9.37425082286142e-05,
           "included": 4626,
           "excluded": 0
         },
         "Q": {
-          "max_abs": 8.583895125260856e-12,
-          "bias": 1.3589304684917712e-12,
-          "max_over_component_I": 6.752575946555462e-08,
-          "mean_abs_percent": 9.374250822817745e-05,
+          "max_abs": 9.243683287679509e-12,
+          "bias": 1.4633826087383011e-12,
+          "max_over_component_I": 6.752575956903245e-08,
+          "mean_abs_percent": 9.374250822826744e-05,
           "included": 4626,
           "excluded": 0
         },
         "U": {
-          "max_abs": 1.0375313194715572e-11,
-          "bias": -1.046858452756195e-12,
-          "max_over_component_I": 8.161806417047392e-08,
-          "mean_abs_percent": 9.374250822884488e-05,
+          "max_abs": 1.1172795995269312e-11,
+          "bias": -1.1273236483169792e-12,
+          "max_over_component_I": 8.16180642078011e-08,
+          "mean_abs_percent": 9.374250822897668e-05,
           "included": 4626,
           "excluded": 0
         }
@@ -330,30 +330,30 @@
         }
       },
       "raman": {
-        "peak_reference_I": 0.00012712029948543495,
-        "percentage_mask_min_abs": 1.2712029948543494e-10,
+        "peak_reference_I": 0.00013689120951858495,
+        "percentage_mask_min_abs": 1.3689120951858493e-10,
         "stokes": {
           "I": {
             "max_abs": 2.710505431213761e-20,
-            "bias": -4.3793008686032663e-23,
-            "max_over_component_I": 2.1322365052517222e-16,
-            "mean_abs_percent": 5.68325273272552e-15,
+            "bias": -1.1727153759982223e-23,
+            "max_over_component_I": 1.98004345256791e-16,
+            "mean_abs_percent": 5.66728150111093e-15,
             "included": 4626,
             "excluded": 0
           },
           "Q": {
             "max_abs": 6.776263578034403e-21,
-            "bias": -3.506845260136182e-24,
-            "max_over_component_I": 5.3305912631293054e-17,
-            "mean_abs_percent": 6.086195706780635e-15,
+            "bias": 6.456514820160986e-24,
+            "max_over_component_I": 4.950108631419775e-17,
+            "mean_abs_percent": 5.8973040451368404e-15,
             "included": 4626,
             "excluded": 0
           },
           "U": {
             "max_abs": 6.776263578034403e-21,
-            "bias": -7.859109875255225e-24,
-            "max_over_component_I": 5.3305912631293054e-17,
-            "mean_abs_percent": 5.624474894652084e-15,
+            "bias": -9.03175372677333e-25,
+            "max_over_component_I": 4.950108631419775e-17,
+            "mean_abs_percent": 5.837669084002833e-15,
             "included": 4626,
             "excluded": 0
           }
@@ -369,11 +369,11 @@
     "RAMAN_REFERENCE_PARAMETERS.json": "e18d904d29f62b6e4e91b88e3651e89db54720aa3191974ad21fd9a67e02e61f"
   },
   "native_sha256": {
-    "ocrt_inelastic.c": "52196fed265965c916cf5a5186205fb35d05363a2c2d9a55a8a7875d66207b9d",
+    "ocrt_inelastic.c": "a437c6d8d3d541ce06c229e1d0bc9f63e3cc4c257b51bd07306bbd10c6f873f9",
     "ocrt_inelastic.h": "47735ff65d47d69ec70753b7c4389418f45df420cd2467c1b7a3140d2b309944"
   },
   "binding_and_library_sha256": {
-    "lib/ocrt_inelastic.dll": "fc64293d450f598e93704d5ef9ad01b81155238ce0d782afc33b7aea90a7d699",
+    "lib/ocrt_inelastic.dll": "f5cd46460fa366c8988f2867350351846f281a2dc571e1b053073a4e126506ee",
     "lib/ocrt_inelastic.lib": "0a6d46a98a8dfa184ffb2bf0798fa35351f5d4e766990b26a6b5fdcda92b183d",
     "ocrt_inelastic/__init__.py": "78c54f34061ba8e5a115f161e46939d24c34d99248776ad1bb981ab2b2da05a7",
     "ocrt_inelastic/fields.py": "dcf65b30de1f8fe652d48f05196e7ef9d42980ee49c9fc2c2b145ac06508a668",

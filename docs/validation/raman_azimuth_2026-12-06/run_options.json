@@ -1,0 +1,450 @@
+{
+  "direct_raman": {
+    "route": "direct",
+    "mode": "raman",
+    "explicit": null,
+    "full": false,
+    "toa": false,
+    "wavelength": 330,
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      9600
+    ],
+    "effective_env": "9600"
+  },
+  "direct_all": {
+    "route": "direct",
+    "mode": "all",
+    "explicit": null,
+    "full": false,
+    "toa": true,
+    "wavelength": 330,
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      9600
+    ],
+    "effective_env": "9600"
+  },
+  "direct_chl": {
+    "route": "direct",
+    "mode": "chl",
+    "explicit": null,
+    "full": false,
+    "toa": false,
+    "wavelength": 330,
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      2880
+    ],
+    "effective_env": null
+  },
+  "direct_cdom": {
+    "route": "direct",
+    "mode": "cdom",
+    "explicit": null,
+    "full": false,
+    "toa": false,
+    "wavelength": 330,
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      2880
+    ],
+    "effective_env": null
+  },
+  "direct_none": {
+    "route": "direct",
+    "mode": "none",
+    "explicit": null,
+    "full": true,
+    "toa": false,
+    "wavelength": 330,
+    "elastic_output_sha256": "cb61738e81dbba6b125f62fbe55fc1dccd7cc6f42511011abf9516d1522a3a8c"
+  },
+  "direct_omitted": {
+    "route": "direct",
+    "mode": null,
+    "explicit": null,
+    "full": true,
+    "toa": false,
+    "wavelength": 330,
+    "elastic_output_sha256": "cb61738e81dbba6b125f62fbe55fc1dccd7cc6f42511011abf9516d1522a3a8c"
+  },
+  "hyperspectral_raman": {
+    "route": "hyperspectral",
+    "mode": "raman",
+    "explicit": null,
+    "full": false,
+    "toa": false,
+    "output_nm": [
+      330,
+      331
+    ],
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      9600
+    ],
+    "effective_env": "9600"
+  },
+  "hyperspectral_all": {
+    "route": "hyperspectral",
+    "mode": "all",
+    "explicit": null,
+    "full": false,
+    "toa": true,
+    "output_nm": [
+      330,
+      331
+    ],
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      9600
+    ],
+    "effective_env": "9600"
+  },
+  "hyperspectral_chl": {
+    "route": "hyperspectral",
+    "mode": "chl",
+    "explicit": null,
+    "full": false,
+    "toa": false,
+    "output_nm": [
+      330,
+      331
+    ],
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      2880
+    ],
+    "effective_env": null
+  },
+  "hyperspectral_cdom": {
+    "route": "hyperspectral",
+    "mode": "cdom",
+    "explicit": null,
+    "full": false,
+    "toa": false,
+    "output_nm": [
+      330,
+      331
+    ],
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      2880
+    ],
+    "effective_env": null
+  },
+  "hyperspectral_none": {
+    "route": "hyperspectral",
+    "mode": "none",
+    "explicit": null,
+    "full": true,
+    "toa": false,
+    "output_nm": [
+      330,
+      331
+    ],
+    "elastic_output_sha256": "59cdbded0f1bfa00350982682e8af77874b5b5b4820107b9400fe1b46d6fc73a"
+  },
+  "hyperspectral_omitted": {
+    "route": "hyperspectral",
+    "mode": null,
+    "explicit": null,
+    "full": true,
+    "toa": false,
+    "output_nm": [
+      330,
+      331
+    ],
+    "elastic_output_sha256": "59cdbded0f1bfa00350982682e8af77874b5b5b4820107b9400fe1b46d6fc73a"
+  },
+  "direct_raman_explicit_720": {
+    "route": "direct",
+    "mode": "raman",
+    "explicit": "720",
+    "full": false,
+    "toa": false,
+    "output_nm": [
+      330
+    ],
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      720
+    ],
+    "effective_env": "720"
+  },
+  "hyperspectral_all_explicit_12000": {
+    "route": "hyperspectral",
+    "mode": "all",
+    "explicit": "12000",
+    "full": false,
+    "toa": false,
+    "output_nm": [
+      330,
+      331
+    ],
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      12000
+    ],
+    "effective_env": "12000"
+  },
+  "direct_chl_explicit_720": {
+    "route": "direct",
+    "mode": "chl",
+    "explicit": "720",
+    "full": false,
+    "toa": false,
+    "output_nm": [
+      330
+    ],
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      720
+    ],
+    "effective_env": "720"
+  },
+  "hyperspectral_cdom_explicit_720": {
+    "route": "hyperspectral",
+    "mode": "cdom",
+    "explicit": "720",
+    "full": false,
+    "toa": false,
+    "output_nm": [
+      330,
+      331
+    ],
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      720
+    ],
+    "effective_env": "720"
+  },
+  "direct_raman_explicit_0": {
+    "route": "direct",
+    "mode": "raman",
+    "explicit": "0",
+    "full": false,
+    "toa": false,
+    "output_nm": [
+      330
+    ],
+    "pumps": 1,
+    "volumes": 0,
+    "observed_nphi": [
+      2880
+    ],
+    "effective_env": "0"
+  },
+  "complete_toa_default": {
+    "route": "hyperspectral",
+    "mode": "raman",
+    "explicit": null,
+    "full": true,
+    "toa": true,
+    "output_nm": [
+      330,
+      331
+    ],
+    "pumps": 15,
+    "volumes": 2,
+    "observed_nphi": [
+      9600
+    ],
+    "effective_env": "9600",
+    "drrs_IQU": [
+      [
+        2.716073029898815e-07,
+        -2.6273777181945247e-08,
+        -6.435219425476003e-24
+      ],
+      [
+        5.10792890762198e-07,
+        -4.848853616175141e-08,
+        -1.187626612116591e-23
+      ]
+    ],
+    "ltoa_inelastic_IQU": [
+      [
+        1.095665988292298e-07,
+        -8.693283772883451e-09,
+        -2.129240429308269e-24
+      ],
+      [
+        1.6895482679132917e-07,
+        -1.3207763723434985e-08,
+        -3.2349691135598366e-24
+      ]
+    ]
+  },
+  "complete_toa_9600": {
+    "route": "hyperspectral",
+    "mode": "raman",
+    "explicit": "9600",
+    "full": true,
+    "toa": true,
+    "output_nm": [
+      330,
+      331
+    ],
+    "pumps": 15,
+    "volumes": 2,
+    "observed_nphi": [
+      9600
+    ],
+    "effective_env": "9600",
+    "drrs_IQU": [
+      [
+        2.716073029898815e-07,
+        -2.6273777181945247e-08,
+        -6.435219425476003e-24
+      ],
+      [
+        5.10792890762198e-07,
+        -4.848853616175141e-08,
+        -1.187626612116591e-23
+      ]
+    ],
+    "ltoa_inelastic_IQU": [
+      [
+        1.095665988292298e-07,
+        -8.693283772883451e-09,
+        -2.129240429308269e-24
+      ],
+      [
+        1.6895482679132917e-07,
+        -1.3207763723434985e-08,
+        -3.2349691135598366e-24
+      ]
+    ]
+  },
+  "complete_all_default": {
+    "route": "direct",
+    "mode": "all",
+    "explicit": null,
+    "full": true,
+    "toa": false,
+    "output_nm": [
+      553
+    ],
+    "native_scene": [
+      "--surface",
+      "ocean",
+      "--water-model",
+      "ocrt",
+      "--ocrt-chl",
+      "0.02",
+      "--ocrt-tsm",
+      "0.001",
+      "--ocrt-tsm-species",
+      "red_clay",
+      "--ocrt-adom440",
+      "0.2",
+      "--wind-speed",
+      "3",
+      "--sza",
+      "40",
+      "--aod-555",
+      "0",
+      "--n-mu-water",
+      "16",
+      "--water-m-max",
+      "3",
+      "--debug-water-max-depth",
+      "2",
+      "--debug-water-n-layers",
+      "40"
+    ],
+    "views_deg": [
+      [
+        15,
+        90
+      ]
+    ],
+    "cache": "Run-local surface-operator cache only; every excitation, volume source and emission independently solved.",
+    "exploratory_scene_note": "First attempt at Chl 0.5, red-clay TSM 0.05 and aCDOM440 0.05 with 16 requested polar nodes stopped at 409 nm (unconverged excitation field). Weakly scattering nonzero IOPs were used for both final all-mode runs.",
+    "pumps": 476,
+    "volumes": 1,
+    "observed_nphi": [
+      9600
+    ],
+    "effective_env": "9600",
+    "drrs_IQU": [
+      [
+        0.000158377814251713,
+        1.9117492489498943e-06,
+        -1.3383858698335739e-06
+      ]
+    ]
+  },
+  "complete_all_9600": {
+    "route": "direct",
+    "mode": "all",
+    "explicit": "9600",
+    "full": true,
+    "toa": false,
+    "output_nm": [
+      553
+    ],
+    "native_scene": [
+      "--surface",
+      "ocean",
+      "--water-model",
+      "ocrt",
+      "--ocrt-chl",
+      "0.02",
+      "--ocrt-tsm",
+      "0.001",
+      "--ocrt-tsm-species",
+      "red_clay",
+      "--ocrt-adom440",
+      "0.2",
+      "--wind-speed",
+      "3",
+      "--sza",
+      "40",
+      "--aod-555",
+      "0",
+      "--n-mu-water",
+      "16",
+      "--water-m-max",
+      "3",
+      "--debug-water-max-depth",
+      "2",
+      "--debug-water-n-layers",
+      "40"
+    ],
+    "views_deg": [
+      [
+        15,
+        90
+      ]
+    ],
+    "cache": "Run-local surface-operator cache only; every excitation, volume source and emission independently solved.",
+    "exploratory_scene_note": "First attempt at Chl 0.5, red-clay TSM 0.05 and aCDOM440 0.05 with 16 requested polar nodes stopped at 409 nm (unconverged excitation field). Weakly scattering nonzero IOPs were used for both final all-mode runs.",
+    "pumps": 476,
+    "volumes": 1,
+    "observed_nphi": [
+      9600
+    ],
+    "effective_env": "9600",
+    "drrs_IQU": [
+      [
+        0.000158377814251713,
+        1.9117492489498943e-06,
+        -1.3383858698335739e-06
+      ]
+    ]
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "output": "above-surface first-event water Raman delta_Rrs(I,Q,U), sr^-1",
+  "scene": [
+    "--surface",
+    "ocean",
+    "--water-model",
+    "ocrt",
+    "--ocrt-chl",
+    "10",
+    "--ocrt-tsm",
+    "1",
+    "--ocrt-tsm-species",
+    "red_clay",
+    "--ocrt-adom440",
+    "0.05",
+    "--ocrt-adom-slope",
+    "0.014",
+    "--ocrt-detritus-a440",
+    "0",
+    "--sza",
+    "40",
+    "--wind-speed",
+    "3",
+    "--pressure",
+    "1013.25",
+    "--aod-555",
+    "0",
+    "--n-mu-water",
+    "96",
+    "--water-m-max",
+    "6",
+    "--debug-water-tau-max-target",
+    "256",
+    "--debug-water-max-tau",
+    "256",
+    "--debug-water-max-depth",
+    "30",
+    "--debug-water-n-layers",
+    "360",
+    "--n-water",
+    "1.34"
+  ],
+  "vza_raa_deg": [
+    [
+      30.0,
+      90.0
+    ]
+  ],
+  "wavelength_windows_nm": [
+    [
+      388,
+      405
+    ],
+    [
+      423,
+      445
+    ],
+    [
+      510,
+      565
+    ],
+    [
+      680,
+      695
+    ]
+  ],
+  "step_nm": 1,
+  "reference_nphi": 19500,
+  "tolerance_percent": 0.1,
+  "equivalence": {
+    "count": 113,
+    "caller_nphi_supplied": false,
+    "workers": 14,
+    "wall_seconds": 1890.3987539000082,
+    "verified_native_calls": {
+      "excitation": 194,
+      "emission": 150,
+      "band_elastic": 96
+    },
+    "source_hashes_matching": 150,
+    "production_surface_sha256": "2c0880426898b756f7d849181aaae3c2d0e12230c77397aa73673a0f5bc8b598",
+    "review_surface_sha256": "2c0880426898b756f7d849181aaae3c2d0e12230c77397aa73673a0f5bc8b598",
+    "byte_identical": true,
+    "max_absolute_difference": {
+      "delta_rrs_I": 0.0,
+      "delta_rrs_Q": 0.0,
+      "delta_rrs_U": 0.0,
+      "Lu_air_I": 0.0,
+      "Lu_air_Q": 0.0,
+      "Lu_air_U": 0.0,
+      "Ed_air": 0.0
+    },
+    "boundary_change_percent": {
+      "Lu_air_I": -0.15432349740498452,
+      "Ed_air": -3.088972621430708,
+      "delta_rrs_I": 3.028189054855357
+    }
+  },
+  "fixed_grid_vs_reference": {
+    "7200": {
+      "peak_abs_percent": 0.2470349321980092,
+      "peak_nm": 388,
+      "count_over_tolerance": 41,
+      "lw_boundary_ratio_error_percent": 0.0005950737941073925,
+      "direct_cpu_review_seconds": 1751.7751850999994
+    },
+    "9600": {
+      "peak_abs_percent": 0.015271644150216535,
+      "peak_nm": 388,
+      "count_over_tolerance": 0,
+      "lw_boundary_ratio_error_percent": -2.99959759919588e-05,
+      "direct_cpu_review_seconds": 2475.0842358999944
+    },
+    "12000": {
+      "peak_abs_percent": 0.0051140224442525195,
+      "peak_nm": 565,
+      "count_over_tolerance": 0,
+      "lw_boundary_ratio_error_percent": 3.811958066979315e-05,
+      "direct_cpu_review_seconds": 2107.7663377999997
+    },
+    "14400": {
+      "peak_abs_percent": 0.0021533679243068704,
+      "peak_nm": 565,
+      "count_over_tolerance": 0,
+      "lw_boundary_ratio_error_percent": 6.119342166321928e-06
+    }
+  },
+  "files_sha256": {
+    "raman_113.csv": "c42c362dc6005d8da9d159ed2e1130c6f65ae346daebaed194d79bb422b0ca1a",
+    "run_options.json": "be8b56f0151b1153df719cc520877dbc8bba480f25c6d826e4a2df3fb7724973"
+  }
+}

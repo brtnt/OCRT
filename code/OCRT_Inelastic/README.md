@@ -35,7 +35,7 @@ C11/MSVC 또는 C11/POSIX 컴파일러로 `python build_native.py`를 실행하�
 |---|---|---|
 | 엽록소 a | 상수·Morrison·수심별 지정 수율 모두 370–700 nm의 탄성광장을 요청. 형광 흡수는 370–690 nm, Morrison PAR는 400–700 nm에서 적분. 상수 수율 기본값 0.02 | 중심 685 nm, 표준편차 10.6 nm의 광자 확률밀도. 등방 방출, 최초 Q=U=0 |
 | CDOM | Hawes 계수 FA7·HA6의 유효 수율을 0.9·0.1로 혼합. A0 원표 안의 330–490 nm를 선형 보간 | 330–1100 nm에서 절대 광자 효율을 평가. 등방 방출, 최초 Q=U=0 |
-| 물 라만 | 여기광의 방향별 I·Q·U, 광자 제거계수 2.7×10⁻⁴(488/λex)⁵·³ m⁻¹ | 네 개의 진동 Stokes 이동선. 탈편광비 0.17, 독립 P22, 산란면과 자오면 사이의 입·출사 회전 |
+| 물 라만 | 여기광의 방향별 I·Q·U, 광자 제거계수 2.9075314265×10⁻⁴(488/λex)⁵·³ m⁻¹ | 네 개의 진동 Stokes 이동선. 탈편광비 0.17, 독립 P22, 산란면과 자오면 사이의 입·출사 회전 |
 
 엽록소·CDOM의 에너지 광원은 `∫ a E0 η (λex/λem) dλex / (4π)`이다. 엽록소의 η는 수율과 방출 확률밀도의 곱이다. Morrison 수율은 400–700 nm 스칼라 PAR를 사용하며 처방형 수율은 `depth_m,yield` CSV로 지정한다. 형광은 여기·방출 대역의 겹침을 허용한다. CDOM은 원표 중 310 nm 이상 330 nm 미만의 여기를 제외한다. 각 여기 파장에서 330–1100 nm 전체로 나가는 CDOM의 광자·에너지 효율을 확인하며, 요청한 출력 파장들만으로 수율을 재정규화하지 않는다. 계수 원본과 중간점 선형 보간 시험은 `tests/fixtures/`와 `tests/test_kernels.py`에 있다. [Zhai 등, CDOM 형광](https://doi.org/10.1364/OE.25.00A223)
 
@@ -47,7 +47,7 @@ C11/MSVC 또는 C11/POSIX 컴파일러로 `python build_native.py`를 실행하�
 
 ## 운영 연동 전에 확인할 입력
 
-현 운영 물 IOP 파일 `code/OCRT_C/inputs/water_iop/water_coef_z09_1nm.txt` 헤더에는 Pope–Fry 및 Kou 흡수, Zhang 산란 출처가 있으나 흡수 열에 라만 손실이 포함되었는지는 명시되어 있지 않다. 확인한 파일의 SHA-256은 `f173e1a4514b653973def109a5415678afbe4f39564a7b19f94a71ef55ea0e46`이다. 실제 해수에 사용할 때 이 분류를 확인해야 한다. 모듈은 분류가 미상인 입력으로 라만 광원을 계산하면 오류를 반환한다.
+현 운영 물 IOP 파일 `code/OCRT_C/inputs/water_iop/water_coef_z09_1nm.txt` 헤더에는 Pope–Fry 및 Kou 흡수, Zhang 산란 출처가 있으나 흡수 열에 라만 손실이 포함되었는지는 명시되어 있지 않다. 확인한 파일의 SHA-256은 `f173e1a4514b653973def109a5415678afbe4f39564a7b19f94a71ef55ea0e46`이다. 운영 OCRT는 이 표에 라만 손실이 100% 포함된 것으로 가정한다. Bray의 532 nm 광자수 실측값을 488 nm로 환산해 사용한다. 113개 파장에서 포함률을 0%로 바꾸면 수면 직상 라만 ΔRrs가 0.043–0.354% 감소했다. [Bray 등 원문](https://doi.org/10.1364/AO.52.002503) · [운영 계수 및 민감도 검증](../../docs/validation/raman_azimuth_2026-12-06/REVIEW_KO.md) 모듈은 분류가 미상인 입력으로 라만 광원을 계산하면 오류를 반환한다.
 
 - `true_absorption_excludes_raman`이면 비복사 흡수는 입력 a, 소멸은 a+b_elastic+b_R이다.
 - `absorption_includes_raman_loss`이면 비복사 흡수는 a−b_R, 소멸은 입력 a+b_elastic이다. a−b_R가 음수이면 오류다.

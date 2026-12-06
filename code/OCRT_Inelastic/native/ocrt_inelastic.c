@@ -48,7 +48,7 @@ double oi_cdom_eta(double ex, double em) {
 }
 
 double oi_raman_removal(double ex) {
-    return ex > 0. && isfinite(ex) ? 2.7e-4*pow(488./ex,5.3) : NAN;
+    return ex > 0. && isfinite(ex) ? 2.9075314265014597e-4*pow(488./ex,5.3) : NAN;
 }
 void oi_shift_limits(double limits[2]) {
     double low = INFINITY, high = 0.;

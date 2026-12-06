@@ -1,0 +1,75 @@
+{
+  "source_parent": "7f72ed48da783694ee915887244a6c932ac3d56b",
+  "source_sha256": {
+    "code/OCRT_C/scripts/run_inelastic.py": "f4c7a63a8b4acda04d8108b0b3bb9fe6088e32edfc749d956b5e11c2437c59d8",
+    "code/OCRT_Inelastic/native/ocrt_inelastic.c": "a437c6d8d3d541ce06c229e1d0bc9f63e3cc4c257b51bd07306bbd10c6f873f9",
+    "code/OCRT_Inelastic/tests/native_source.c": "5fee7e8a6f3fa0d6855d3649e90ad2a473174f7eea90309535122432dd7e6052",
+    "code/OCRT_Inelastic/tests/test_kernels.py": "62f638eb1492063465ac6d14f53942fd645f36f7427ff07d3a662661ddecd454"
+  },
+  "platform": "Windows x64",
+  "source_module_compiler": "MSVC /O2 /fp:precise",
+  "source_module_rebuilt": true,
+  "native_C_client": "passed",
+  "python_tests_passed": 23,
+  "python_tests_linked_to_rebuilt_module": true,
+  "release_transport": "public launcher and RT worker reused from prior source build (no native transport source changes)",
+  "reference_113_sha256": "2c0880426898b756f7d849181aaae3c2d0e12230c77397aa73673a0f5bc8b598",
+  "public_driver_geometry": {
+    "water_depth_m": 30,
+    "depth_layers": 360,
+    "water_polar_nodes_per_hemisphere": 96,
+    "sza_deg": 40,
+    "vza_deg": 30,
+    "raa_deg": 90,
+    "wind_m_s": 3,
+    "aod_555": 0,
+    "chlorophyll_mg_m3": 10,
+    "red_clay_g_m3": 1,
+    "aCDOM_440_m_inv": 0.05
+  },
+  "caller_nphi_explicit": false,
+  "observed_native_water_azimuth_points": [
+    9600
+  ],
+  "native_solves": {
+    "emission": 2,
+    "excitation": 33
+  },
+  "compared_fields": [
+    "delta_rrs_I",
+    "delta_rrs_Q",
+    "delta_rrs_U",
+    "Lu_air_I",
+    "Lu_air_Q",
+    "Lu_air_U",
+    "Ed_air"
+  ],
+  "comparison": {
+    "552": {
+      "production_delta_rrs_I": 6.115105988481774e-05,
+      "public_delta_rrs_I": 6.115105988481774e-05,
+      "public_minus_production": {
+        "delta_rrs_I": 0.0,
+        "delta_rrs_Q": 0.0,
+        "delta_rrs_U": 0.0,
+        "Lu_air_I": 0.0,
+        "Lu_air_Q": 0.0,
+        "Lu_air_U": 0.0,
+        "Ed_air": 0.0
+      }
+    },
+    "553": {
+      "production_delta_rrs_I": 6.300282958717783e-05,
+      "public_delta_rrs_I": 6.300282958717783e-05,
+      "public_minus_production": {
+        "delta_rrs_I": 0.0,
+        "delta_rrs_Q": 0.0,
+        "delta_rrs_U": 0.0,
+        "Lu_air_I": 0.0,
+        "Lu_air_Q": 0.0,
+        "Lu_air_U": 0.0,
+        "Ed_air": 0.0
+      }
+    }
+  }
+}

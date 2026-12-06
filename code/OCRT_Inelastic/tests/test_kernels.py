@@ -97,7 +97,10 @@ class KernelTests(unittest.TestCase):
         close(full+missed, 1., rtol=0, atol=1e-13)
         close(k.shift_mass(2960.,3800.), .9996023745, atol=1e-10, rtol=0)
         close(quad(lambda u: 2*np.pi*k.phase(u)[0,0],-1,1)[0],4*np.pi,rtol=2e-15)
-        close(k.raman_removal(488.),2.7e-4,rtol=0,atol=1e-18)
+        close(k.raman_removal(488.),2.9075314265014597e-4,rtol=0,atol=1e-18)
+        # Bray et al. measured photons emitted at 620-700 nm for a 532 nm pump.
+        detected = k.shift_mass(1e7*(1/532.-1/620.), 1e7*(1/532.-1/700.))
+        close(k.raman_removal(532.)*detected,1.84e-4,rtol=1e-12,atol=0)
 
     def test_U08_single_photon_budget(self):
         lo, hi = k.SHIFT_LIMITS
