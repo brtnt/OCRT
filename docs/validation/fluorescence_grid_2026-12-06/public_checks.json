@@ -1,0 +1,105 @@
+{
+  "base_commit": "9ea77ac96a3359337a1dfb464e5edabb05c27c97",
+  "public_driver_sha256": "64c95331305325f2ee29b13a2f60259ea88c0783401999dfdd95efe56c3bbe99",
+  "existing_public_build": "Transport executables, inputs and source library from the previous public verification",
+  "executable_sha256": "d1f1ab546cfbb0e66b2fc25462943335101a645aaca34149e9d31bd0dcfb3bbb",
+  "worker_sha256": "6a0cc0fb87e4a050d553f6e2b8e60077940e7ac3603c3b939632a7658469dbbc",
+  "module_sha256": "afa38b6201e6dfcab6569ffe3dfc01d1c485a59dca950b2f6ba967ba0a3aaedb",
+  "source_module_tests_passed": 23,
+  "hyperspectral_tests_passed": 12,
+  "case": [
+    "--surface",
+    "ocean",
+    "--water-model",
+    "ocrt",
+    "--ocrt-chl",
+    "0.02",
+    "--ocrt-tsm",
+    "0.001",
+    "--ocrt-tsm-species",
+    "red_clay",
+    "--ocrt-adom440",
+    "0.2",
+    "--wind-speed",
+    "3",
+    "--sza",
+    "40",
+    "--aod-555",
+    "0",
+    "--n-mu-water",
+    "16",
+    "--water-m-max",
+    "3",
+    "--debug-water-max-depth",
+    "2",
+    "--debug-water-n-layers",
+    "40",
+    "--vza",
+    "15",
+    "--raa",
+    "90"
+  ],
+  "scope": "Independent public-package option smoke tests; operating seven-wavelength regression is reported separately.",
+  "runs": [
+    {
+      "mode": "cdom",
+      "wavelength_nm": 552,
+      "explicit_nphi": null,
+      "actual_nphi": 9600,
+      "native_calls": {
+        "pump": 161,
+        "volume": 1
+      },
+      "surface_delta_Lw": {
+        "I": 0.00017822905134766794,
+        "Q": 4.1262160225549996e-07,
+        "U": 0.0
+      }
+    },
+    {
+      "mode": "cdom",
+      "wavelength_nm": 552,
+      "explicit_nphi": 2880,
+      "actual_nphi": 2880,
+      "native_calls": {
+        "pump": 161,
+        "volume": 1
+      },
+      "surface_delta_Lw": {
+        "I": 0.00017808854930595055,
+        "Q": 4.120621884171641e-07,
+        "U": 0.0
+      }
+    },
+    {
+      "mode": "chl",
+      "wavelength_nm": 674,
+      "explicit_nphi": null,
+      "actual_nphi": 9600,
+      "native_calls": {
+        "pump": 432,
+        "volume": 1
+      },
+      "surface_delta_Lw": {
+        "I": 1.8762815049378972e-07,
+        "Q": 4.2732017861202113e-10,
+        "U": 0.0
+      }
+    },
+    {
+      "mode": "chl",
+      "wavelength_nm": 674,
+      "explicit_nphi": 2880,
+      "actual_nphi": 2880,
+      "native_calls": {
+        "pump": 434,
+        "volume": 1
+      },
+      "surface_delta_Lw": {
+        "I": 1.8767049498495009e-07,
+        "Q": 4.2740922962675094e-10,
+        "U": 0.0
+      }
+    }
+  ]
+}

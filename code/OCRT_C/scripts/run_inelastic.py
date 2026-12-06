@@ -133,9 +133,8 @@ def compute(root, engine, scene, mode, wavelengths, views, *, workers=1, timeout
     F0=lambda w: float(np.interp(w,solar[:,0],solar[:,1]))
     base_env=dict(os.environ if env is None else env)
     base_env.setdefault("OMP_NUM_THREADS","1")
-    if mode in ("raman", "all"):
-        # Use the same water-particle azimuth grid for Raman excitation and emission.
-        base_env.setdefault("OCRT_WATER_VALUE_NPHI", "9600")
+    # Keep water excitation, emission and in-band nodes on the same azimuth grid.
+    base_env.setdefault("OCRT_WATER_VALUE_NPHI", "9600")
     # Validate user options using the public parser before the helper requests its
     # internal low-order Fourier fields or enables its fixed quadrature.
     invoke(engine,root,[*scene,"--vza",views[0][0],"--raa",views[0][1],"--wavelength",outputs[0],

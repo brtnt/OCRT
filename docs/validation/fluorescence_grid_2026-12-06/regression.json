@@ -1,0 +1,231 @@
+{
+  "wavelength_nm": [
+    443,
+    552,
+    553,
+    673,
+    674,
+    685,
+    687
+  ],
+  "units": "W m-2 sr-1 nm-1",
+  "measurements": 42,
+  "exact_matches": 42,
+  "max_absolute_delta_Lw": 0.0,
+  "operating_driver_sha256": "64c95331305325f2ee29b13a2f60259ea88c0783401999dfdd95efe56c3bbe99",
+  "observed_9600_native_transports": 659,
+  "per_mode": {
+    "cdom": {
+      "measurements": 21,
+      "physical_calls_with_9600_trace": 192,
+      "native_calls": {
+        "plan": 1,
+        "excitation": 161,
+        "emission": 15,
+        "band_elastic": 16
+      },
+      "max_excitation_residual": 9.998075892061352e-08,
+      "max_emission_residual": 9.934560424012216e-08,
+      "source_sha256_matches": 15
+    },
+    "chl": {
+      "measurements": 21,
+      "physical_calls_with_9600_trace": 467,
+      "native_calls": {
+        "plan": 1,
+        "excitation": 436,
+        "emission": 15,
+        "band_elastic": 16
+      },
+      "max_excitation_residual": 9.998075892061352e-08,
+      "max_emission_residual": 9.854620850149401e-08,
+      "source_sha256_matches": 15
+    }
+  },
+  "operating_route_checks": {
+    "direct_cdom_default_first": {
+      "route": "direct",
+      "mode": "cdom",
+      "scope": "first real excitation",
+      "explicit_nphi": null,
+      "center_wavelength_nm": 330,
+      "native_by_role": {
+        "pump": {
+          "count": 1,
+          "actual_nphi": [
+            9600
+          ]
+        }
+      }
+    },
+    "direct_chl_default_first": {
+      "route": "direct",
+      "mode": "chl",
+      "scope": "first real excitation",
+      "explicit_nphi": null,
+      "center_wavelength_nm": 330,
+      "native_by_role": {
+        "pump": {
+          "count": 1,
+          "actual_nphi": [
+            9600
+          ]
+        }
+      }
+    },
+    "direct_raman_default_first": {
+      "route": "direct",
+      "mode": "raman",
+      "scope": "first real excitation",
+      "explicit_nphi": null,
+      "center_wavelength_nm": 330,
+      "native_by_role": {
+        "pump": {
+          "count": 1,
+          "actual_nphi": [
+            9600
+          ]
+        }
+      }
+    },
+    "direct_all_default_first": {
+      "route": "direct",
+      "mode": "all",
+      "scope": "first real excitation",
+      "explicit_nphi": null,
+      "center_wavelength_nm": 330,
+      "native_by_role": {
+        "pump": {
+          "count": 1,
+          "actual_nphi": [
+            9600
+          ]
+        }
+      }
+    },
+    "hyperspectral_cdom_default_first": {
+      "route": "hyperspectral",
+      "mode": "cdom",
+      "scope": "first real excitation",
+      "explicit_nphi": null,
+      "center_wavelength_nm": 330,
+      "native_by_role": {
+        "pump": {
+          "count": 1,
+          "actual_nphi": [
+            9600
+          ]
+        }
+      }
+    },
+    "hyperspectral_chl_default_first": {
+      "route": "hyperspectral",
+      "mode": "chl",
+      "scope": "first real excitation",
+      "explicit_nphi": null,
+      "center_wavelength_nm": 330,
+      "native_by_role": {
+        "pump": {
+          "count": 1,
+          "actual_nphi": [
+            9600
+          ]
+        }
+      }
+    },
+    "hyperspectral_raman_default_first": {
+      "route": "hyperspectral",
+      "mode": "raman",
+      "scope": "first real excitation",
+      "explicit_nphi": null,
+      "center_wavelength_nm": 330,
+      "native_by_role": {
+        "pump": {
+          "count": 1,
+          "actual_nphi": [
+            9600
+          ]
+        }
+      }
+    },
+    "hyperspectral_all_default_first": {
+      "route": "hyperspectral",
+      "mode": "all",
+      "scope": "first real excitation",
+      "explicit_nphi": null,
+      "center_wavelength_nm": 330,
+      "native_by_role": {
+        "pump": {
+          "count": 1,
+          "actual_nphi": [
+            9600
+          ]
+        }
+      }
+    },
+    "direct_cdom_0_first": {
+      "route": "direct",
+      "mode": "cdom",
+      "scope": "first real excitation",
+      "explicit_nphi": 0,
+      "center_wavelength_nm": 330,
+      "native_by_role": {
+        "pump": {
+          "count": 1,
+          "actual_nphi": [
+            2880
+          ]
+        }
+      }
+    },
+    "direct_cdom_2880_complete": {
+      "route": "direct",
+      "mode": "cdom",
+      "scope": "complete output",
+      "explicit_nphi": 2880,
+      "center_wavelength_nm": 553,
+      "native_by_role": {
+        "emission": {
+          "count": 1,
+          "actual_nphi": [
+            2880
+          ]
+        },
+        "pump": {
+          "count": 161,
+          "actual_nphi": [
+            2880
+          ]
+        }
+      }
+    },
+    "hyperspectral_chl_7200_complete": {
+      "route": "hyperspectral",
+      "mode": "chl",
+      "scope": "complete output",
+      "explicit_nphi": 7200,
+      "center_wavelength_nm": 685,
+      "native_by_role": {
+        "emission": {
+          "count": 9,
+          "actual_nphi": [
+            7200
+          ]
+        },
+        "gas_elastic": {
+          "count": 16,
+          "actual_nphi": [
+            7200
+          ]
+        },
+        "pump": {
+          "count": 436,
+          "actual_nphi": [
+            7200
+          ]
+        }
+      }
+    }
+  },
+  "native_explicit_rule": "A valid integer >=16 is used as supplied. Values <16 select the native asymmetry-based grid."
+}

@@ -42,9 +42,9 @@ After rebuilding both C executables, add `--inelastic-toa` to an active point ru
 
 The result includes the inelastic, elastic and total Stokes radiances at TOA in W m⁻² sr⁻¹ nm⁻¹, and the downwelling irradiance returned by the atmosphere. The existing optical data installations also serve this mode. [Output definitions](../../code/OCRT_C/docs/OCRT_HYPERSPECTRAL_MODE.md) · [Validation](../validation/inelastic_toa_2026-12-03/REVIEW_KO.md)
 
-## Raman water azimuth grid and coefficient
+## Water azimuth grid and Raman coefficient
 
-`--inelastic raman` and `--inelastic all` now default to 9,600 water-particle azimuth points across excitation and emission wavelengths. An explicit `OCRT_WATER_VALUE_NPHI` setting takes precedence. Upgrading an existing build also requires rebuilding the inelastic source library for the Bray-calibrated 488 nm coefficient. From the repository root, run:
+All four inelastic selections (`cdom`, `chl`, `raman`, and `all`) use a fixed 9,600-point water-particle azimuth grid at every excitation and emission wavelength, including internal gas-band points. Set `OCRT_WATER_VALUE_NPHI=0` to use the existing adaptive native grid. An explicit `OCRT_WATER_VALUE_NPHI` setting takes precedence. Upgrading a build that predates the Raman coefficient update also requires rebuilding the inelastic source library for the Bray-calibrated 488 nm coefficient. From the repository root, run:
 
 ```powershell
 Push-Location .\code\OCRT_Inelastic
@@ -53,3 +53,5 @@ Pop-Location
 ```
 
 In the 113-wavelength validation scene, the default reproduced the explicit 9,600-point surface results byte for byte. The maximum Raman ΔRrs(I) difference from 19,500 points was 0.01527%. [Case, grid comparison and option checks](../validation/raman_azimuth_2026-12-06/REVIEW_KO.md)
+
+An installation already using the Bray-calibrated source library can apply the CDOM and chlorophyll grid change by updating the transport driver. The operating regression compares seven wavelengths against the explicit 9,600-point calculations. [Fluorescence grid and option checks](../validation/fluorescence_grid_2026-12-06/REVIEW_KO.md)
