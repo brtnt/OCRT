@@ -12,6 +12,8 @@ For elastic hyperspectral runs, place `--oxygen-band-layers COUNT` before `--` t
 
 생성된 라만·CDOM·엽록소 광원을 수면에서 대기상단까지 전파하려면 활성 성분과 함께 `--inelastic-toa`를 지정한다. 단일 파장은 직접 실행기를 사용한다. 여러 파장·기하는 초분광 실행기의 `--` 앞에 `--inelastic-toa`를 둔다. 여기 파장에서는 기존 수심별 직달광, 수면에서 굴절된 하늘 확산광 및 수중 산란장을 사용한다. 방출 파장에서는 수면으로 나온 방향별 I·Q·U를 대기 하단의 광원으로 주고, 대기에서 되돌아온 방향별 복사휘도를 다시 해수에 입사시킨다. 경계에서 되돌아오는 장이 수렴할 때까지 반복하며 매 반복마다 같은 체적광원을 한 번 넣는다.
 
+443 nm 대기상단 예제와 아래 330 nm 수면 직상 예제는 공개 Windows 빌드 후 `code/OCRT_C` 디렉터리에서 실행한다.
+
 ```powershell
 .\build\ocrt_x86-64-v3.exe --surface ocean --water-model ocrt --ocrt-chl 5 --ocrt-tsm 1 --ocrt-tsm-species red_clay --ocrt-adom440 0.05 --wind-speed 3 --sza 40 --vza 30 --raa 90 --wavelength 443 --inelastic raman --inelastic-toa
 ```
@@ -40,14 +42,16 @@ For elastic hyperspectral runs, place `--oxygen-band-layers COUNT` before `--` t
 직접 실행용 OCRT에서 관측방향을 지정하고 `--inelastic raman|cdom|chl|all`을 주면 수심별 절대 여기광, 비탄성 광원, 방출파장에서의 전파와 수면 직상 물이탈 Rrs를 계산한다. 기본 `none`은 기존 탄성 실행 경로를 사용한다. `--plan-only`는 실제 계산 전에 파장 격자를 확인할 때 사용한다. 아래 11월 21일 절은 당시 인터페이스의 이력이다.
 
 ```powershell
-.\build\ocrt.exe --surface ocean --water-model ocrt --ocrt-chl 10 --ocrt-tsm 1 --ocrt-tsm-species red_clay --ocrt-adom440 0.05 --wind-speed 3 --sza 40 --vza 30 --raa 90 --wavelength 330 --inelastic raman
+.\build\ocrt_x86-64-v3.exe --surface ocean --water-model ocrt --ocrt-chl 10 --ocrt-tsm 1 --ocrt-tsm-species red_clay --ocrt-adom440 0.05 --wind-speed 3 --sza 40 --vza 30 --raa 90 --wavelength 330 --inelastic raman
 ```
 
 일반 활성 실행은 파이썬과 NumPy, 같은 설치본의 `build/ocrt_inelastic_rt.exe` 및 `../OCRT_Inelastic`를 사용한다. Windows에서 다른 인터프리터가 필요하면 `OCRT_PYTHON`에 경로를 지정한다. 파장 병렬수는 `OCRT_INELASTIC_WORKERS`로 정할 수 있다. PowerShell 예는 `$env:OCRT_INELASTIC_WORKERS='4'`이다. 직접 실행 결과의 `elastic_rrs_I`, `delta_rrs_I`, `total_rrs_I`는 sr⁻¹이며 Q·U도 출력한다. `Lu_air_I`는 추가된 물이탈 복사휘도, `Ed_air`는 출력 파장의 수면 직상 하향평면조도다.
 
 여러 출력과 관측방향을 한 번에 계산할 때는 `scripts/run_hyperspectral.py`의 기존 격자와 `--inelastic`을 사용한다. 한 요청에서 겹치는 여기 파장은 한 번 계산해 공유한다. Chl은 Morrison을 기본으로 쓰고 `--chl-yield 0.02`로 상수 2%를 지정한다. 공통 수심은 기본 30 m이며 `--inelastic-depth`의 단위는 m이다. 검은 바닥의 균질 수주, 단일 비탄성 사건과 전후 탄성 다중산란을 사용한다. 지원 기하는 주간 평면평행 대기다. 비탄성 실행에서 절단과 수중 천정각 격자를 모두 생략하면 전 파장에서 반구당 96개 적분점을 사용한다. 직접 지정한 수중 적분 설정은 우선한다. 탄성 기본값은 종전과 같다.
 
-`--inelastic cdom`, `--inelastic chl`, `--inelastic raman`, `--inelastic all`은 수중 입자 위상행렬의 방위각 적분점을 기본 9,600개로 고정한다. 여기 파장과 방출 파장, 기체흡수대 내부 계산에도 같은 격자를 사용한다. 기존 환경변수 `OCRT_WATER_VALUE_NPHI`를 명시하면 그 설정이 우선한다. 검증 장면의 113개 파장에서 19,500점 기준 수면 직상 라만 ΔRrs(I)의 최대 상대차는 0.01527%였다. `OCRT_WATER_VALUE_NPHI=0`은 기존의 파장별 자동 격자를 선택한다. CDOM·Chl 단독은 기준 장면 7파장에서 여기광부터 독립 실행해 검토본의 수면 직상 ΔLw(I·Q·U)와 비교했다. [형광 검증](../../../docs/validation/fluorescence_grid_2026-12-06/REVIEW_KO.md)
+`--inelastic cdom`, `--inelastic chl`, `--inelastic raman`, `--inelastic all`은 수중 입자 위상행렬의 방위각 적분점을 기본 9,600개로 고정한다. 여기 파장과 방출 파장, 기체흡수대 내부 계산에도 같은 격자를 사용한다. 기존 환경변수 `OCRT_WATER_VALUE_NPHI`를 명시하면 그 설정이 우선한다. 검증 장면의 113개 파장에서 19,500점 기준 수면 직상 라만 ΔRrs(I)의 최대 상대차는 0.01527%였다. `OCRT_WATER_VALUE_NPHI=0`은 기존의 파장별 자동 격자를 선택한다.
+
+CDOM과 Chl을 각각 켜고 기준 장면의 7개 파장을 여기광부터 계산했다. 수면 직상 ΔLw의 9,600점 결과를 19,500점과 비교한 최대 상대차는 CDOM에서 I 0.00739%, Q 0.00861%, Chl에서 I 0.00274%, Q 0.00526%였다. 이 장면에서 U는 두 격자 모두 0이었다. 운영 기본값과 명시적 9,600점 계산은 42개 값(2개 성분 × 7개 파장 × I·Q·U)이 모두 일치했다. [형광 검증](../../../docs/validation/fluorescence_grid_2026-12-06/REVIEW_KO.md) · [격자별 수치](../../../docs/validation/fluorescence_grid_2026-12-06/grid_summary.csv)
 
 네이티브 구성요소를 다시 빌드할 때는 기존 운영 C 빌드 뒤 `python tools/inelastic_worker/build_worker.py --core . --cc gcc`를 실행한다. 작업자 실행기의 입력 원본은 설치 디렉터리의 최신 C 소스다. Windows MinGW 또는 Linux의 GCC 및 Git이 필요하다. 출력 실행기의 이름은 Windows에서 `build/ocrt_inelastic_rt.exe`, Linux에서 `build/ocrt_inelastic_rt`다.
 
