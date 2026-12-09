@@ -1,0 +1,312 @@
+{
+  "source": {
+    "repository": "https://github.com/brtnt/OCRT.git",
+    "branch_at_checkout": "main",
+    "commit": "789cd7e2d1783d8ab8d0634eba5077ee177c7f00"
+  },
+  "build": {
+    "platform": "Windows x86-64-v3",
+    "compiler": "gcc.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0",
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "numpy": "2.3.5",
+    "git": "git version 2.54.0.windows.1",
+    "built_both_executables_from_source": true,
+    "fresh_executable_sha256": {
+      "ocrt_x86-64-v3.exe": "44405272ee755176f33d6ba1232d1b36af2db07d5f785f870b3f7bcdaf6a6e64",
+      "ocrt_rayleigh_band_rt.exe": "c3ec522aae84b598daaad471f0b962f89148561318e9de4981d488ca4ca7eb37"
+    }
+  },
+  "lut": {
+    "start_nm": 350,
+    "end_nm": 1100,
+    "step_nm": 1,
+    "vacuum_wavelengths": true,
+    "sza_deg": 40,
+    "vza_deg": [
+      0,
+      30,
+      60
+    ],
+    "raa_deg": [
+      0,
+      90,
+      180,
+      270
+    ],
+    "workers": 8,
+    "reused_baseline_lut": false,
+    "wall_seconds_per_stage": {
+      "01_native_build": 38.328,
+      "02_band_build": 14.432,
+      "03_plan": 0.316,
+      "04_spectrum": 988.829
+    },
+    "rows": 9012,
+    "resolved_oxygen_rows": 588,
+    "fresh_and_reference_full_csv_byte_identical": true,
+    "fresh_toa_sha256": "44c8211eed0f2fc22506ff5aa133233c0c77662ec20dae91eb1783b520b5be81",
+    "previous_toa_sha256": "44c8211eed0f2fc22506ff5aa133233c0c77662ec20dae91eb1783b520b5be81",
+    "full_spectrum_vs_reference": {
+      "rho_I": {
+        "exact_values": 9012,
+        "max_abs_error": 0.0,
+        "coordinate_nm_vza_raa_at_max": [
+          350,
+          0,
+          0
+        ],
+        "normalization": "rho_I",
+        "max_abs_percent_of_ref_norm": 0.0,
+        "coordinate_nm_vza_raa_at_max_percent": [
+          350,
+          0,
+          0
+        ]
+      },
+      "rho_Q": {
+        "exact_values": 9012,
+        "max_abs_error": 0.0,
+        "coordinate_nm_vza_raa_at_max": [
+          350,
+          0,
+          0
+        ],
+        "normalization": "rho_I",
+        "max_abs_percent_of_ref_norm": 0.0,
+        "coordinate_nm_vza_raa_at_max_percent": [
+          350,
+          0,
+          0
+        ]
+      },
+      "rho_U": {
+        "exact_values": 9012,
+        "max_abs_error": 0.0,
+        "coordinate_nm_vza_raa_at_max": [
+          350,
+          0,
+          0
+        ],
+        "normalization": "rho_I",
+        "max_abs_percent_of_ref_norm": 0.0,
+        "coordinate_nm_vza_raa_at_max_percent": [
+          350,
+          0,
+          0
+        ]
+      },
+      "Ltoa_I_W_m2_sr": {
+        "exact_values": 9012,
+        "max_abs_error": 0.0,
+        "coordinate_nm_vza_raa_at_max": [
+          350,
+          0,
+          0
+        ],
+        "normalization": "Ltoa_I_W_m2_sr",
+        "max_abs_percent_of_ref_norm": 0.0,
+        "coordinate_nm_vza_raa_at_max_percent": [
+          350,
+          0,
+          0
+        ]
+      },
+      "Ltoa_Q_W_m2_sr": {
+        "exact_values": 9012,
+        "max_abs_error": 0.0,
+        "coordinate_nm_vza_raa_at_max": [
+          350,
+          0,
+          0
+        ],
+        "normalization": "Ltoa_I_W_m2_sr",
+        "max_abs_percent_of_ref_norm": 0.0,
+        "coordinate_nm_vza_raa_at_max_percent": [
+          350,
+          0,
+          0
+        ]
+      },
+      "Ltoa_U_W_m2_sr": {
+        "exact_values": 9012,
+        "max_abs_error": 0.0,
+        "coordinate_nm_vza_raa_at_max": [
+          350,
+          0,
+          0
+        ],
+        "normalization": "Ltoa_I_W_m2_sr",
+        "max_abs_percent_of_ref_norm": 0.0,
+        "coordinate_nm_vza_raa_at_max_percent": [
+          350,
+          0,
+          0
+        ]
+      },
+      "F0_band_W_m2": {
+        "exact_values": 9012,
+        "max_abs_error": 0.0,
+        "coordinate_nm_vza_raa_at_max": [
+          350,
+          0,
+          0
+        ],
+        "normalization": "F0_band_W_m2",
+        "max_abs_percent_of_ref_norm": 0.0,
+        "coordinate_nm_vza_raa_at_max_percent": [
+          350,
+          0,
+          0
+        ]
+      }
+    },
+    "target_wavelengths_nm": [
+      687,
+      761
+    ],
+    "reflectance_exact_values_vs_published": 72,
+    "band_radiance_exact_values_vs_archive": 72,
+    "target_values_per_observable_set": 72
+  },
+  "sensor_761nm": {
+    "views": 12,
+    "response_knots_nm": [
+      760.5,
+      760.8,
+      761.25,
+      761.5
+    ],
+    "synthetic_response": [
+      0,
+      1,
+      0.5,
+      0
+    ],
+    "synthetic_response_area_nm": 0.55,
+    "flat_response_endpoints_nm": [
+      760.5,
+      761.5
+    ],
+    "flat_response": [
+      1,
+      1
+    ],
+    "flat_response_area_nm": 1,
+    "synthetic_response_sha256": "9ccaf797c3f08f36ca680fa9ea49c773bece023eda4d73e0a8f19ee3d904c97f",
+    "fresh_synthetic_csv_sha256": "7d213a8cb253b50174d80840108d745ae8af70a0f5e75d80f88c1acc9723d82f",
+    "previous_synthetic_csv_sha256": "7d213a8cb253b50174d80840108d745ae8af70a0f5e75d80f88c1acc9723d82f",
+    "flat_csv_sha256": "97d2b4baf2139ca0acf0031451daa2d5a3591a3406533c7b05f9ed03635ab7d9",
+    "synthetic_byte_identical_to_published": true,
+    "exact_counts_by_observable_vs_published": {
+      "rho_I": 12,
+      "rho_Q": 12,
+      "rho_U": 12,
+      "Ltoa_I_W_m2_sr_nm": 12,
+      "Ltoa_Q_W_m2_sr_nm": 12,
+      "Ltoa_U_W_m2_sr_nm": 12,
+      "DoLP": 12
+    },
+    "flat_mean_solar_W_m2_nm": 1.2447545000000022,
+    "synthetic_mean_solar_W_m2_nm": 1.2421783397487096,
+    "max_abs_flat_sensor_minus_unit_width_lut": {
+      "rho_I": 0.0,
+      "rho_Q": 0.0,
+      "rho_U": 0.0,
+      "Ltoa_I_W_m2_sr_nm": 2.168404344971009e-19,
+      "Ltoa_Q_W_m2_sr_nm": 2.168404344971009e-19,
+      "Ltoa_U_W_m2_sr_nm": 5.421010862427522e-20,
+      "DoLP": 0.0
+    },
+    "synthetic_minus_flat_extrema": {
+      "rho_I_diff_pct_of_flat_I": {
+        "min": {
+          "value": -4.882108782083862,
+          "vza_deg": 60.0,
+          "raa_deg": 180.0
+        },
+        "max": {
+          "value": -4.447102458453772,
+          "vza_deg": 0.0,
+          "raa_deg": 0.0
+        }
+      },
+      "rho_Q_diff_pct_of_flat_I": {
+        "min": {
+          "value": -1.1559730927467409,
+          "vza_deg": 0.0,
+          "raa_deg": 90.0
+        },
+        "max": {
+          "value": 4.276595844636716,
+          "vza_deg": 60.0,
+          "raa_deg": 180.0
+        }
+      },
+      "rho_U_diff_pct_of_flat_I": {
+        "min": {
+          "value": -3.242047889837892,
+          "vza_deg": 60.0,
+          "raa_deg": 270.0
+        },
+        "max": {
+          "value": 3.242047889837892,
+          "vza_deg": 60.0,
+          "raa_deg": 90.0
+        }
+      },
+      "Ltoa_I_W_m2_sr_nm_diff_pct_of_flat_I": {
+        "min": {
+          "value": -5.0789660182234915,
+          "vza_deg": 60.0,
+          "raa_deg": 180.0
+        },
+        "max": {
+          "value": -4.644859989390499,
+          "vza_deg": 0.0,
+          "raa_deg": 0.0
+        }
+      },
+      "Ltoa_Q_W_m2_sr_nm_diff_pct_of_flat_I": {
+        "min": {
+          "value": -1.2058522913765088,
+          "vza_deg": 0.0,
+          "raa_deg": 90.0
+        },
+        "max": {
+          "value": 4.45064910779461,
+          "vza_deg": 60.0,
+          "raa_deg": 180.0
+        }
+      },
+      "Ltoa_U_W_m2_sr_nm_diff_pct_of_flat_I": {
+        "min": {
+          "value": -3.380432815752976,
+          "vza_deg": 60.0,
+          "raa_deg": 270.0
+        },
+        "max": {
+          "value": 3.380432815752976,
+          "vza_deg": 60.0,
+          "raa_deg": 90.0
+        }
+      },
+      "DoLP_diff_percentage_points": {
+        "min": {
+          "value": -0.12752924143926148,
+          "vza_deg": 60.0,
+          "raa_deg": 0.0
+        },
+        "max": {
+          "value": 0.08274070183129645,
+          "vza_deg": 60.0,
+          "raa_deg": 90.0
+        }
+      }
+    }
+  },
+  "comparison_files_sha256": {
+    "toa_687_761_by_angle.csv": "84536ceadd8e966f24e402d57c94204bce2f7faf4a21e05ed36c85186f642a0e",
+    "sensor_761_comparison_by_angle.csv": "a2646e688fb7fdda213ef2992afced9f9e2040b2d85610c2e7ae3bf6f7cf350a",
+    "sensor_761_flat_response.csv": "8d87fef64edf2a33a3eb2893478a38e51d5d8bcf1a9d4861ea48ea2d600c238d"
+  }
+}
