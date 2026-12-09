@@ -374,6 +374,9 @@ def apply_gas_absorption_batch(bAa, absorption, wl_nm, z_km_level):
     ratio = xp.where((dt_new > 0.0) & (dt_old > 0.0), dt_old / dt_new, 1.0)
     bAa.xdel[:, 1:] = bAa.xdel[:, 1:] * ratio
     bAa.ydel[:, 1:] = bAa.ydel[:, 1:] * ratio
+    # The source interpolation also samples the upper endpoint of the first cell.
+    bAa.xdel[:, 0] *= ratio[:, 0]
+    bAa.ydel[:, 0] *= ratio[:, 0]
     return tau_abs_layer.sum(axis=1)
 
 

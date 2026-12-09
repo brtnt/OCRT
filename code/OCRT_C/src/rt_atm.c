@@ -538,8 +538,18 @@ int rt_atm_apply_gas_absorption(rt_atm_t *atm,
         }
         /* else: degenerate, leave as-is */
     }
-    /* k=0: xdel[0], ydel[0] are pure-Rayleigh or pure-aerosol top-of-atm
-     * "Phase 0" values, NOT layer-integrated. Treatment matches build code. */
+    if (atm->tau_abs_layer[0] > 0.0) {
+        /* The linear formal solver uses BOTH endpoints of the top cell.
+         * Preserve its scattering depth after adding gas absorption, including
+         * at the TOA endpoint. A scattering-only endpoint otherwise injects
+         * a spurious source proportional to the first cell's gas depth. */
+        const double original = h_old[1] - h_old[0];
+        const double total = original + atm->tau_abs_layer[0];
+        if (total > 0.0) {
+            atm->xdel[0] *= original/total;
+            atm->ydel[0] *= original/total;
+        }
+    }
 
     /* Update tau_total to include absorption */
     atm->tau_total = atm->h[nt];

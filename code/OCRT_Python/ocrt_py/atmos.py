@@ -123,6 +123,9 @@ def apply_gas_absorption(atm, absorption, wl_nm, z_km_level):
     ratio = xp.where((dt_new > 0.0) & (dt_old > 0.0), dt_old / dt_new, 1.0)
     atm.xdel[1:] = atm.xdel[1:] * ratio
     atm.ydel[1:] = atm.ydel[1:] * ratio
+    # The source interpolation also samples the upper endpoint of the first cell.
+    atm.xdel[0] *= ratio[0]
+    atm.ydel[0] *= ratio[0]
 
     atm.tau_total = atm.h[nt]
     return float(tau_abs_layer.sum())

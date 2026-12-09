@@ -23,6 +23,43 @@ for gas in ("h2o", "o3", "no2", "o2", "co2", "ch4"):
 
 
 class Contracts(unittest.TestCase):
+    def test_oxygen_band_layers_are_opt_in_and_respect_native_scene(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src").mkdir()
+            (root / "src" / "main.c").write_text("/* fixture */", encoding="ascii")
+            (root / "inputs").mkdir()
+            base = ["--ocrt-root", str(root), "--exe", sys.executable,
+                    "--outdir", str(root / "out"), "--start", "683", "--stop", "782",
+                    "--step", "1", "--plan-only"]
+            o2_on = ENGINE_ARGS.copy()
+            o2_arg = o2_on.index("--gas-column-o2")
+            del o2_on[o2_arg:o2_arg + 2]
+
+            def plan(extra, scene):
+                parsed = hs.parser().parse_args([*base, *extra, "--", *scene])
+                return hs.prepare(parsed)[0]["jobs"]
+
+            opt_in = ["--oxygen-band-layers", "25600"]
+            jobs = plan(opt_in, o2_on)
+            for job in jobs:
+                wavelength = int(job["wavelength_nm"])
+                selected = 684 <= wavelength <= 698 or 748 <= wavelength <= 781
+                self.assertEqual("--n-layers" in job["argv"], selected)
+                self.assertEqual("environment_overrides" in job, selected)
+                if selected:
+                    self.assertEqual(job["argv"][job["argv"].index("--n-layers")+1], "25600")
+                    self.assertEqual(job["environment_overrides"], {"OCRT_ADVANCED": "1"})
+            for extra, scene in (([], o2_on), (opt_in, ENGINE_ARGS)):
+                self.assertTrue(all("--n-layers" not in j["argv"] for j in plan(extra, scene)))
+            for job in plan(opt_in, o2_on + ["--n-layers", "1600"]):
+                self.assertEqual(job["argv"].count("--n-layers"), 1)
+                self.assertEqual(job["argv"][job["argv"].index("--n-layers")+1], "1600")
+                self.assertNotIn("environment_overrides", job)
+            for invalid in (["--oxygen-band-layers", "1"], [*opt_in, "--inelastic", "raman"]):
+                with self.assertRaises(hs.RunError):
+                    plan(invalid, o2_on)
+
     @unittest.skipUnless(os.environ.get("OCRT_INELASTIC_TEST_EXE"), "Set OCRT_INELASTIC_TEST_EXE to the direct C build")
     def test_direct_inelastic_preview_matches_driver(self):
         exe = os.environ["OCRT_INELASTIC_TEST_EXE"]

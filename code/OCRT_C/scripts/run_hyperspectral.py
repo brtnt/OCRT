@@ -179,6 +179,9 @@ def parser():
     result.add_argument("--start", required=True, help="Inclusive first wavelength, nm.")
     result.add_argument("--stop", required=True, help="Inclusive final wavelength, nm.")
     result.add_argument("--step", required=True, help="Uniform wavelength step, nm.")
+    result.add_argument("--oxygen-band-layers", type=int, metavar="COUNT",
+                        help="Elastic runs: set atmospheric layers at 684-698 and 748-781 nm when O2 is active. "
+                             "An explicit native --n-layers takes precedence.")
     result.add_argument("--threads", type=int, default=1, help="OpenMP threads per native solve (default: 1).")
     result.add_argument("--workers", type=int, default=1,
                         help="Concurrent independent C processes (default: 1); total CPU threads = workers x threads.")
@@ -232,6 +235,11 @@ def excitation_bands_text(nodes):
 
 def prepare(args):
     wavelengths = wavelength_grid(args.start, args.stop, args.step)
+    if args.oxygen_band_layers is not None:
+        if args.inelastic != "none":
+            raise RunError("--oxygen-band-layers applies only to elastic runs.")
+        if not 2 <= args.oxygen_band_layers < 2147483647:
+            raise RunError("--oxygen-band-layers requires a native layer count of at least 2.")
     if args.threads < 1 or args.workers < 1 or not math.isfinite(args.timeout) or args.timeout <= 0:
         raise RunError("--threads and --workers must be positive; --timeout must be finite and positive.")
     if args.raa_max is not None and not (math.isfinite(args.raa_max) and 0 <= args.raa_max <= 360):
@@ -286,15 +294,23 @@ def prepare(args):
         raise RunError("Unset OCRT_ALLOW_LEGACY_CELL_REPLAY: per-angle replay is prohibited.")
     env["OMP_NUM_THREADS"] = str(args.threads)
     env["OMP_DYNAMIC"] = "FALSE"
+    refine_oxygen = (args.oxygen_band_layers is not None and "--n-layers" not in options
+                     and _finite(options.get("--gas-column-o2", "-1"), "O2 column") != 0)
     jobs = []
     for index, wavelength in enumerate(wavelengths):
         stem = f"{index:06d}_{wavelength.replace('.', 'p')}nm"
         csv_path = outdir / "wavelengths" / (stem + ".csv")
+        layers = []
+        nm = float(wavelength)
+        if refine_oxygen and (684 <= nm <= 698 or 748 <= nm <= 781):
+            layers = ["--n-layers", str(args.oxygen_band_layers)]
         jobs.append({"wavelength_nm": wavelength, "status": "planned", "csv": str(csv_path),
                      "stdout_log": str(outdir / "logs" / (stem + ".stdout.log")),
                      "stderr_log": str(outdir / "logs" / (stem + ".stderr.log")),
-                     "argv": [str(exe), *engine_args, "--wavelength", wavelength,
+                     "argv": [str(exe), *engine_args, *layers, "--wavelength", wavelength,
                               "--output-full-grid", str(csv_path)]})
+        if layers:
+            jobs[-1]["environment_overrides"] = {"OCRT_ADVANCED": "1"}
     manifest = {"schema_version": 1, "mode": "hyperspectral_angular_lut", "physics": "elastic",
                 "inelastic": "none", "srf_applied": False, "internal_excitation_lut": False,
                 "status": "planned", "created_utc": utc_now(), "cwd": str(root), "outdir": str(outdir),
@@ -318,6 +334,8 @@ def _run_job(job, root, env, timeout, geometry, surface, selected_count):
     started = time.monotonic()
     try:
         with open(job["stdout_log"], "wb") as stdout, open(job["stderr_log"], "wb") as stderr:
+            if "environment_overrides" in job:
+                env = {**env, **job["environment_overrides"]}
             completed = subprocess.run(job["argv"], cwd=root, env=env, stdout=stdout, stderr=stderr,
                                        timeout=timeout, check=False)
         result["returncode"] = completed.returncode

@@ -1,0 +1,309 @@
+{
+  "reference_view": {
+    "sza": 40,
+    "vza": 30,
+    "raa": 90
+  },
+  "spectral_method": "1 nm tabulated mean cross sections; no line-by-line integration or sensor response.",
+  "inputs": {
+    "corrected_o2_on": {
+      "sha256": "ff60fd15ca876ea240bb4b530cce593c5377476bf9607cf338a42c01428e13d9",
+      "wavelength_count": 751,
+      "wavelength_min_nm": 350,
+      "wavelength_max_nm": 1100,
+      "view_count": 12,
+      "all_numeric_fields_finite": true,
+      "all_cells_unique": true,
+      "row_count": 9012,
+      "filename": "spectral_lut.csv",
+      "local_product": "task/rayleigh_350_1100_usstd76_o3_h2o_off_corrected_2026-12-09/spectral_lut.csv"
+    },
+    "legacy_o2_on": {
+      "sha256": "81e5fa88c75bb0455be2f7177e1e229df53d947053a20e5878a998286bb9472f",
+      "wavelength_count": 751,
+      "wavelength_min_nm": 350,
+      "wavelength_max_nm": 1100,
+      "view_count": 12,
+      "all_numeric_fields_finite": true,
+      "all_cells_unique": true,
+      "row_count": 9012,
+      "filename": "spectral_lut.csv"
+    },
+    "legacy_gas_free": {
+      "sha256": "6a8b0a1764c71da04b2db3ce6325a7511f7f834178d8e39d5fe1bf50580001d6",
+      "wavelength_count": 751,
+      "wavelength_min_nm": 350,
+      "wavelength_max_nm": 1100,
+      "view_count": 12,
+      "all_numeric_fields_finite": true,
+      "all_cells_unique": true,
+      "row_count": 9012,
+      "filename": "spectral_lut.csv"
+    },
+    "legacy_o2_off": {
+      "sha256": "f1e26db7c35e86a36f71a7e06d01701fb6cda6a1c7a639939a6b02d5626b9726",
+      "wavelength_count": 9,
+      "wavelength_min_nm": 755,
+      "wavelength_max_nm": 763,
+      "view_count": 12,
+      "all_numeric_fields_finite": true,
+      "all_cells_unique": true,
+      "row_count": 108,
+      "filename": "spectral_lut.csv"
+    },
+    "corrected_o2_off": {
+      "sha256": "89337aa2aa9a114348e17ab515cdf8dd1490f36462d143912a56057aea735e57",
+      "wavelength_count": 9,
+      "wavelength_min_nm": 755,
+      "wavelength_max_nm": 763,
+      "view_count": 12,
+      "all_numeric_fields_finite": true,
+      "all_cells_unique": true,
+      "row_count": 108,
+      "filename": "spectral_lut.csv"
+    }
+  },
+  "oxygen_controls": {
+    "legacy_o2_on": {
+      "761nm_reference_view": {
+        "enabled_rho_I": 0.11870509686,
+        "disabled_rho_I": 0.0113615117,
+        "change_percent": 944.8001990791419
+      },
+      "761nm_views_with_lower_I_when_o2_enabled": 0,
+      "761nm_view_count": 12,
+      "761nm_percent_range": [
+        717.9578035261595,
+        956.4948315317187
+      ]
+    },
+    "corrected_o2_on": {
+      "761nm_reference_view": {
+        "enabled_rho_I": 0.00020099606074,
+        "disabled_rho_I": 0.011361524817,
+        "change_percent": -98.23090593932203
+      },
+      "761nm_views_with_lower_I_when_o2_enabled": 12,
+      "761nm_view_count": 12,
+      "761nm_percent_range": [
+        -98.86239267202869,
+        -98.115219126766
+      ]
+    }
+  },
+  "gas_free_envelope": {
+    "comparison": "Corrected standard-gas rho_I minus original six-gas-zero rho_I, all wavelengths and views.",
+    "largest_signed_delta": 2.552766000000692e-07,
+    "largest_signed_delta_cell": {
+      "nm": 1054,
+      "vza": 30.0,
+      "raa": 0.0
+    },
+    "count_exceeding_gas_free_by_more_than_1e-8_absolute": 124
+  },
+  "representative": {
+    "350": {
+      "corrected_o2_on": {
+        "rho_I": 0.25063505226,
+        "rho_Q": 0.035830479904,
+        "rho_U": -0.06472244916
+      },
+      "legacy_o2_on": {
+        "rho_I": 0.25103571585,
+        "rho_Q": 0.035883647109,
+        "rho_U": -0.064818542082
+      },
+      "legacy_gas_free": {
+        "rho_I": 0.25173858564,
+        "rho_Q": 0.035979990141,
+        "rho_U": -0.064989437741
+      }
+    },
+    "555": {
+      "corrected_o2_on": {
+        "rho_I": 0.041742945152,
+        "rho_Q": 0.0071957856648,
+        "rho_U": -0.01238942674
+      },
+      "legacy_o2_on": {
+        "rho_I": 0.04178152879,
+        "rho_Q": 0.0072021509389,
+        "rho_U": -0.012400637587
+      },
+      "legacy_gas_free": {
+        "rho_I": 0.041798455716,
+        "rho_Q": 0.0072050010849,
+        "rho_U": -0.012405519775
+      }
+    },
+    "687": {
+      "corrected_o2_on": {
+        "rho_I": 0.0058998853987,
+        "rho_Q": 0.001047189024,
+        "rho_U": -0.0019023491638
+      },
+      "legacy_o2_on": {
+        "rho_I": 0.01087920255,
+        "rho_Q": 0.0019205041354,
+        "rho_U": -0.0035151101091
+      },
+      "legacy_gas_free": {
+        "rho_I": 0.017310641815,
+        "rho_Q": 0.0030909674281,
+        "rho_U": -0.0052199374335
+      }
+    },
+    "755": {
+      "corrected_o2_on": {
+        "rho_I": 0.011736753429,
+        "rho_Q": 0.002116643947,
+        "rho_U": -0.0035533961045
+      },
+      "legacy_o2_on": {
+        "rho_I": 0.011736791041,
+        "rho_Q": 0.0021166520044,
+        "rho_U": -0.003553408266
+      },
+      "legacy_gas_free": {
+        "rho_I": 0.011736979152,
+        "rho_Q": 0.0021166850324,
+        "rho_U": -0.0035534609218
+      },
+      "legacy_o2_off": {
+        "rho_I": 0.011736896356,
+        "rho_Q": 0.0021166702634,
+        "rho_U": -0.0035534364933
+      },
+      "corrected_o2_off": {
+        "rho_I": 0.011736898079,
+        "rho_Q": 0.0021166691575,
+        "rho_U": -0.0035534361581
+      }
+    },
+    "760": {
+      "corrected_o2_on": {
+        "rho_I": 0.00040880765725,
+        "rho_Q": 7.2706500545e-05,
+        "rho_U": -0.00013436799697
+      },
+      "legacy_o2_on": {
+        "rho_I": 0.055353890049,
+        "rho_Q": 0.0093952778048,
+        "rho_U": -0.01760294193
+      },
+      "legacy_gas_free": {
+        "rho_I": 0.011423059729,
+        "rho_Q": 0.0020612928783,
+        "rho_U": -0.0034592260182
+      },
+      "legacy_o2_off": {
+        "rho_I": 0.011423032388,
+        "rho_Q": 0.0020612880318,
+        "rho_U": -0.0034592181232
+      },
+      "corrected_o2_off": {
+        "rho_I": 0.011423039023,
+        "rho_Q": 0.0020612879224,
+        "rho_U": -0.0034592193698
+      }
+    },
+    "761": {
+      "corrected_o2_on": {
+        "rho_I": 0.00020099606074,
+        "rho_Q": 3.5756900195e-05,
+        "rho_U": -6.6079452325e-05
+      },
+      "legacy_o2_on": {
+        "rho_I": 0.11870509686,
+        "rho_Q": 0.019512123333,
+        "rho_U": -0.036628067952
+      },
+      "legacy_gas_free": {
+        "rho_I": 0.011361546037,
+        "rho_Q": 0.0020504317188,
+        "rho_U": -0.0034407555042
+      },
+      "legacy_o2_off": {
+        "rho_I": 0.0113615117,
+        "rho_Q": 0.0020504256324,
+        "rho_U": -0.0034407455807
+      },
+      "corrected_o2_off": {
+        "rho_I": 0.011361524817,
+        "rho_Q": 0.0020504267105,
+        "rho_U": -0.0034407487967
+      }
+    },
+    "762": {
+      "corrected_o2_on": {
+        "rho_I": 0.00098135014809,
+        "rho_Q": 0.00017442387453,
+        "rho_U": -0.00032236894031
+      },
+      "legacy_o2_on": {
+        "rho_I": 0.023675199144,
+        "rho_Q": 0.0041073927833,
+        "rho_U": -0.0076614635709
+      },
+      "legacy_gas_free": {
+        "rho_I": 0.01130044775,
+        "rho_Q": 0.0020396416703,
+        "rho_U": -0.0034224081518
+      },
+      "legacy_o2_off": {
+        "rho_I": 0.01130040617,
+        "rho_Q": 0.0020396342886,
+        "rho_U": -0.0034223960847
+      },
+      "corrected_o2_off": {
+        "rho_I": 0.011300422716,
+        "rho_Q": 0.0020396360022,
+        "rho_U": -0.0034224003451
+      }
+    },
+    "763": {
+      "corrected_o2_on": {
+        "rho_I": 0.00033785032897,
+        "rho_Q": 6.009370668e-05,
+        "rho_U": -0.00011105724873
+      },
+      "legacy_o2_on": {
+        "rho_I": 0.070098319521,
+        "rho_Q": 0.011798756002,
+        "rho_U": -0.022127162818
+      },
+      "legacy_gas_free": {
+        "rho_I": 0.011239761504,
+        "rho_Q": 0.0020289221801,
+        "rho_U": -0.0034041829817
+      },
+      "legacy_o2_off": {
+        "rho_I": 0.011239717742,
+        "rho_Q": 0.0020289144014,
+        "rho_U": -0.0034041702466
+      },
+      "corrected_o2_off": {
+        "rho_I": 0.011239732412,
+        "rho_Q": 0.0020289157939,
+        "rho_U": -0.0034041739488
+      }
+    },
+    "1100": {
+      "corrected_o2_on": {
+        "rho_I": 0.0025353266852,
+        "rho_Q": 0.00046612051853,
+        "rho_U": -0.00077318447419
+      },
+      "legacy_o2_on": {
+        "rho_I": 0.0025354771271,
+        "rho_Q": 0.00046614801475,
+        "rho_U": -0.00077323025658
+      },
+      "legacy_gas_free": {
+        "rho_I": 0.0025354598597,
+        "rho_Q": 0.00046614565509,
+        "rho_U": -0.00077322193735
+      }
+    }
+  }
+}

@@ -1,5 +1,13 @@
 # OCRT hyperspectral mode
 
+## 2026-12-09 · 탄성 Rayleigh LUT의 산소 흡수대 수직격자
+
+탄성 초분광 실행기에 `--oxygen-band-layers COUNT`를 `--` 앞에 지정하면 O₂ 흡수가 켜진 상태에서 684–698 nm와 748–781 nm(양 끝 포함)에 해당하는 파장만 대기 수직격자를 바꾼다. `COUNT`는 2 이상의 정수다. `--` 뒤의 네이티브 `--n-layers`가 우선하며, O₂ 컬럼이 0이면 밴드별 격자 설정을 건너뛴다. `--inelastic raman|chl|cdom|all`은 별도의 밴드 전파 경로를 사용하므로 이 옵션과 조합하면 실행기가 오류를 반환한다.
+
+기본값은 미지정이다. [검은 Fresnel 해면 예제](../../../docs/manual/examples/rayleigh_hyperspectral.py)는 산소가 켜진 경우에만 `--oxygen-band-layers 25600`을 선택한다. 선택된 파장에서는 네이티브 `--n-layers COUNT`와 해당 작업의 `OCRT_ADVANCED=1`이 실행 계획과 `manifest.json`에 기록된다. 옵션은 수직층 수를 조절하며 각 파장 계산은 기존 1 nm 평균 흡수단면적 표를 사용한다. [검증 장면 및 수렴 결과](../../../docs/validation/rayleigh_o2_761_2026-12-09/REVIEW_KO.md)
+
+For elastic hyperspectral runs, place `--oxygen-band-layers COUNT` before `--` to refine the atmospheric grid at O₂ band centers in 684–698 and 748–781 nm. An explicit native `--n-layers` takes precedence. The standard Rayleigh example selects 25,600 layers in these windows when oxygen is enabled.
+
 ## 해수 비탄성광의 대기상단 복사휘도
 
 생성된 라만·CDOM·엽록소 광원을 수면에서 대기상단까지 전파하려면 활성 성분과 함께 `--inelastic-toa`를 지정한다. 단일 파장은 직접 실행기를 사용한다. 여러 파장·기하는 초분광 실행기의 `--` 앞에 `--inelastic-toa`를 둔다. 여기 파장에서는 기존 수심별 직달광, 수면에서 굴절된 하늘 확산광 및 수중 산란장을 사용한다. 방출 파장에서는 수면으로 나온 방향별 I·Q·U를 대기 하단의 광원으로 주고, 대기에서 되돌아온 방향별 복사휘도를 다시 해수에 입사시킨다. 경계에서 되돌아오는 장이 수렴할 때까지 반복하며 매 반복마다 같은 체적광원을 한 번 넣는다.

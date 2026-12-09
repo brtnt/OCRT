@@ -1,5 +1,6 @@
 """One-nm solar-weighted gas quadrature for the coupled inelastic worker."""
 import hashlib
+import heapq
 import json
 import math
 from pathlib import Path
@@ -59,6 +60,45 @@ def _profile_at(x, wave, layers):
         return layers[:, j]
     fraction = (x-wave[j-1]) / (wave[j]-wave[j-1])
     return layers[:, j-1] + fraction * (layers[:, j]-layers[:, j-1])
+
+
+def _transmission_profile_groups(above, weights, column, mu, limit):
+    """Group spectra by the full solar/view transmittance profile in this stratum."""
+    trans = np.exp(-above.T / mu)
+    # Weight altitude coordinates by their dry molecular column share when
+    # measuring squared differences. Uniform O2 mixing tracks Rayleigh mass.
+    features = trans * np.sqrt(column / np.sum(column))
+
+    def score(indices):
+        samples = features[indices]
+        if len(indices) == 1 or np.max(np.ptp(trans[indices], axis=0)) <= .001:
+            return 0., 0
+        w = weights[indices]
+        mean = np.average(samples, axis=0, weights=w)
+        variance = np.average((samples - mean)**2, axis=0, weights=w)
+        return w.sum()*variance.sum(), int(np.argmax(variance))
+
+    ids = np.arange(len(weights))
+    total, dimension = score(ids)
+    # Split the group with the largest remaining weighted variance. The cut
+    # maximizes the reduction of variance along its most dispersed coordinate.
+    queue = [(-total, 0, ids, dimension)]
+    sequence = 0
+    while len(queue) < limit and queue[0][0] < 0.:
+        _, _, ids, dimension = heapq.heappop(queue)
+        ordered = ids[np.argsort(features[ids, dimension], kind="stable")]
+        w = weights[ordered]
+        wx = w * features[ordered, dimension]
+        left, right = np.cumsum(w)[:-1], np.cumsum(w[::-1])[-2::-1]
+        lmean = np.cumsum(wx)[:-1] / left
+        rmean = np.cumsum(wx[::-1])[-2::-1] / right
+        gain = (lmean-rmean)**2 * (left/w.sum()) * right
+        cut = int(np.argmax(gain)) + 1
+        for part in (ordered[:cut], ordered[cut:]):
+            total, dimension = score(part)
+            sequence += 1
+            heapq.heappush(queue, (-total, sequence, part, dimension))
+    return [part for _, _, part, _ in sorted(queue, key=lambda row: row[1])]
 
 
 class GasBands:
@@ -194,7 +234,7 @@ class GasBands:
         return self._quadrature(center, self.band(center), 4, groups,
                                 math.cos(math.radians(vza_deg)), solar_weighted=False, heights=True)
 
-    def toa_solar_nodes(self, wavelength_nm, vza_deg, *, groups=16):
+    def toa_solar_nodes(self, wavelength_nm, vza_deg, *, groups=16, response=None, profile_mapping=False):
         """Match solar down + observer up transmission above every AFGL interface."""
         if not isinstance(groups, int) or not 1 <= groups <= 128:
             raise ValueError("The number of TOA solar opacity groups must be in [1, 128]")
@@ -203,11 +243,19 @@ class GasBands:
         center = float(wavelength_nm)
         mu_view = math.cos(math.radians(vza_deg))
         mu_path = 1. / (1./self.mu + 1./mu_view)
+        if response is not None:
+            x, y = (np.asarray(a, dtype=float) for a in response)
+            if (x.ndim != 1 or x.shape != y.shape or len(x) < 2
+                    or not np.isfinite(x).all() or not np.isfinite(y).all()
+                    or np.any(np.diff(x) <= 0.) or np.any(y < 0.)):
+                raise ValueError("SRF needs increasing wavelengths and finite, nonnegative response")
+            response = (x, y)
         return self._quadrature(center, self.band(center), 4, groups, mu_path,
-                                solar_weighted=True, heights=True, log_opacity=True)
+                                solar_weighted=True, heights=True, log_opacity=True, response=response,
+                                profile_mapping=profile_mapping)
 
     def _quadrature(self, center, gas, segments, groups, mu, *, solar_weighted,
-                    heights=False, log_opacity=False):
+                    heights=False, log_opacity=False, response=None, profile_mapping=False):
         if gas is None:
             raise ValueError(f"No resolved 1 nm gas band at {center:g} nm for this scene")
         key = self._water_key if gas == "h2o" else gas
@@ -220,7 +268,24 @@ class GasBands:
         for seg in range(segments):
             lo = center - .5 + seg/segments
             w, t, sw = _stratum(wave, tau, solar if solar_weighted else None, lo, lo+1/segments, info["step_nm"])
-            order = np.argsort(t, kind="stable")
+            if response is not None:
+                # Integrate on the union of spectroscopy and instrument knots.
+                # Clip to the tabulated support before assigning trapezoidal widths.
+                x, y = response
+                lower, upper = max(lo, x[0]), min(lo+1/segments, x[-1])
+                if lower >= upper:
+                    continue
+                w = np.unique(np.r_[lower, w[(w > lower) & (w < upper)],
+                                    x[(x > lower) & (x < upper)], upper])
+                t = np.interp(w, wave, tau)
+                delta = np.diff(w)
+                sw = (.5 * (np.r_[0., delta] + np.r_[delta, 0.])
+                      * np.interp(w, wave, solar) * np.interp(w, x, y))
+                positive = sw > 0.
+                if not np.any(positive):
+                    continue
+                w, t, sw = w[positive], t[positive], sw[positive]
+            order = np.arange(len(t)) if profile_mapping else np.argsort(t, kind="stable")
             if heights:
                 # An elastic photon may be scattered at any altitude. Match the
                 # cumulative optical depth above *each* interface, retaining the
@@ -230,7 +295,9 @@ class GasBands:
                 local = np.array([np.interp(w, wave[left:right], layer[left:right]) for layer in layers])
                 above = np.cumsum(local[::-1, order], axis=0)[::-1]
             t, w, sw = t[order], w[order], sw[order]
-            if log_opacity:
+            if profile_mapping:
+                partitions = _transmission_profile_groups(above, sw, column, mu, groups)
+            elif log_opacity:
                 # Resolve transparent wings and the opaque line cores, where
                 # only a thin high-altitude column contributes to TOA sunlight.
                 opacity = np.log1p(t/mu)
@@ -238,13 +305,13 @@ class GasBands:
                 cuts = np.r_[0,np.searchsorted(opacity,edges),len(w)]
             else:
                 cuts = np.r_[0, 1+np.searchsorted(np.cumsum(sw), sw.sum()*np.arange(1,groups)/groups), len(w)]
-            for a, b in zip(cuts[:-1], cuts[1:]):
-                if a >= b:
-                    continue
-                dt, weight = t[a:b], sw[a:b]
+            if not profile_mapping:
+                partitions = [slice(a,b) for a,b in zip(cuts[:-1],cuts[1:]) if a < b]
+            for part in partitions:
+                dt, weight = t[part], sw[part]
                 # Shift by the minimum to retain deep line cores at long slant paths.
                 if heights:
-                    columns = above[:, a:b]
+                    columns = above[:, part]
                     floor = columns.min(axis=1)
                     trans = np.average(np.exp(-(columns-floor[:,None])/mu), axis=1, weights=weight)
                     cum_tau = floor - mu*np.log(trans)
@@ -253,10 +320,10 @@ class GasBands:
                     smallest = dt[0]
                     trans = np.average(np.exp(-(dt-smallest)/mu), weights=weight)
                     effective = max(0., smallest - mu*math.log(trans))
-                    i = a + int(np.argmin(abs(dt-effective)))
+                    i = part.start + int(np.argmin(abs(dt-effective)))
                     profile = _profile_at(w[i], wave, layers)
                     if t[i] > 0:
                         profile = profile * (effective/t[i])
-                node = float(np.average(w[a:b], weights=weight))
+                node = float(np.average(w[part], weights=weight))
                 result.append((seg, node, float(weight.sum()), np.column_stack((z[:-1], z[1:], profile, column))))
         return result

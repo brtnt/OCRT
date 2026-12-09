@@ -12,16 +12,17 @@
  #include "rt_quadrature.h"
  #include <time.h>
  #ifdef _OPENMP
-@@ -206,6 +211,8 @@
+@@ -206,6 +211,9 @@
          "Geometry / spectral:\n"
          "  --sza DEG          solar zenith angle (deg) [필수]\n"
          "  --wavelength NM    wavelength in nm [필수, 330..1100]\n"
 +        "  --review-volume-source PATH --review-emission-f0 F0  Transport an absolute ocean volume source\n"
++        "  --band-toa-elastic --band-gas-profile GAS FILE --output-full-grid CSV  Run an elastic TOA angular grid over a black or black Fresnel boundary\n"
 +        "  --review-excitation-out PATH --review-excitation-f0 F0  Export the absolute underwater elastic field (single ocean scene)\n"
          "  --inelastic MODE   none (기본) | raman | cdom | chl | all. 필수 여기 파장을 자동 추가\n"
          "  --plan-only        단일 장면의 분광 계획만 JSON으로 표시\n"
          "  --inelastic-toa    비탄성 광원의 대기 재입사와 TOA 복사휘도 I,Q,U를 함께 계산\n"
-@@ -1990,6 +1997,13 @@
+@@ -1990,6 +1998,13 @@
      const char *ccrr_compare_out = NULL;
  
      int have_sza = 0, have_vza = 0, have_raa = 0, have_wl = 0;
@@ -35,7 +36,7 @@
      int inelastic_toa = 0;
      const char *inelastic_name = "none";
      int inelastic_process = RT_INELASTIC_NONE, inelastic_plan_only = 0;
-@@ -2027,6 +2041,41 @@
+@@ -2027,6 +2042,41 @@
              cs.vza_deg = next_double(argc, argv, &i, a); have_vza = 1;
          } else if (!strcmp(a, "--raa")) {
              cs.raa_deg = next_double(argc, argv, &i, a); have_raa = 1;
@@ -77,7 +78,7 @@
          } else if (!strcmp(a, "--inelastic")) {
              inelastic_name = next_str(argc, argv, &i, a);
              inelastic_process = rt_inelastic_process(inelastic_name);
-@@ -2956,6 +3005,32 @@
+@@ -2956,6 +3006,40 @@
          return 2;
      }
  
@@ -86,14 +87,22 @@
 +        fprintf(stderr, "band profile requires one worker transport and the US Standard Atmosphere\n");
 +        return 2;
 +    }
-+    if (band_elastic &&
-+        (!have_wl || !have_sza || !have_surface || cs.surface != RT_SURFACE_OCEAN ||
-+         !have_wind || !have_vza || !have_raa || batch_in || batch_full_grid_in || ccrr_compare_in ||
-+         lut_mode || have_vza_step || have_raa_step || inelastic_plan_only ||
-+         inelastic_process != RT_INELASTIC_NONE || excitation.path || volume.source_path ||
-+         have_emission_f0 || have_excitation_f0)) {
-+        fprintf(stderr, "band elastic transport requires one explicit elastic ocean scene\n");
-+        return 2;
++    if (band_elastic) {
++        const int ocean_view = cs.surface == RT_SURFACE_OCEAN && have_wind &&
++            have_vza && have_raa && !lut_mode && !have_vza_step && !have_raa_step;
++        /* A profile-driven angular grid goes through the native atmospheric LUT
++         * writer. Its Stokes reflectances include the selected glint policy. */
++        const int atmosphere_grid = band_elastic == 2 && band_path && lut_mode &&
++            !have_vza && !have_raa && !opts.pssa && cs.sza_deg >= 0.0 && cs.sza_deg < 90.0 &&
++            (cs.surface == RT_SURFACE_BLACK || (cs.surface == RT_SURFACE_BLACK_FRESNEL_OCEAN && have_wind));
++        if (!have_wl || !have_sza || !have_surface || !(ocean_view || atmosphere_grid) ||
++            batch_in || batch_full_grid_in || ccrr_compare_in || inelastic_plan_only ||
++            inelastic_process != RT_INELASTIC_NONE || excitation.path || volume.source_path ||
++            have_emission_f0 || have_excitation_f0) {
++            fprintf(stderr, "band elastic transport requires one ocean view or a daylight plane-parallel "
++                    "black/black_fresnel_ocean TOA grid with a band gas profile\n");
++            return 2;
++        }
 +    }
 +    if (opts.ipss_coupled && (band_elastic || excitation.path || volume.source_path)) {
 +        fprintf(stderr, "inelastic transport: coupled IPSS boundary return is unsupported\n");
@@ -110,7 +119,7 @@
      /* Public water-input contract (OCRT v1.1 release).
       *
       * For --surface ocean, --water-model ocrt|ccrr|iop is mandatory and may
-@@ -3214,6 +3289,28 @@
+@@ -3214,6 +3298,28 @@
          fprintf(stderr, "error: --chl-yield requires --inelastic chl or all\n");
          return 2;
      }
@@ -139,7 +148,7 @@
      if (inelastic_process != RT_INELASTIC_NONE || inelastic_plan_only) {
          if (batch_in || batch_full_grid_in || ccrr_compare_in) {
              fprintf(stderr, "error: wavelength planning requires one scene; use the hyperspectral driver for several output wavelengths\n");
-@@ -3492,6 +3589,12 @@
+@@ -3492,6 +3598,12 @@
              }
          }
      }
@@ -152,7 +161,7 @@
  
      opts.aerosol_mie_path = mie_path;
      opts.aerosol_aod = user_aod;
-@@ -3714,6 +3817,14 @@
+@@ -3714,6 +3826,14 @@
              fprintf(stderr, "error: rt_absorption_init failed rc=%d\n", abs_arc);
              return 1;
          }
@@ -167,7 +176,7 @@
          opts.abs_state = &abs_state_local;
          double tau_abs_col = rt_absorption_tau_total(&abs_state_local, cs.wavelength_nm);
          fprintf(stderr, "rt_absorption (SOS-integrated): λ=%.1fnm τ_abs_col=%.4e\n",
-@@ -3885,6 +3996,7 @@
+@@ -3885,6 +4005,7 @@
          rc = rt_solve_case_pol(&cs, &opts, &res);
      }
      if (rc != 0) {
@@ -175,7 +184,19 @@
          if (batch_full_grid_in) {
              /* v1.10 FIX: the discarded base solve must not kill the batch.
               * The base CLI is only a TEMPLATE for --batch-full-grid rows
-@@ -4015,7 +4127,25 @@
+@@ -3969,6 +4090,10 @@
+             return 1;
+         }
+-
++
++        if (band_elastic && !res.converged) {
++            fprintf(stderr, "band elastic grid: atmospheric angular solve did not converge\n");
++            return 1;
++        }
+         FILE *fp = lut_output ? fopen(lut_output, "w") : stdout;
+         if (!fp) {
+             fprintf(stderr, "error: cannot open LUT output '%s'\n", lut_output);
+@@ -4015,7 +4140,25 @@
      res.aerosol_aod_ref_nm = user_aod_ref_nm;
      res.aerosol_aod_band = aod_target_used;
      res.aerosol_extinction_ratio = aod_ratio_used;
@@ -732,22 +753,12 @@
              /* Per-gas column for this OCRT layer band */
              double N_g_layer;
              if (st->column_overridden[g]) {
-@@ -540,6 +542,18 @@
+@@ -538,7 +540,7 @@
+         }
+         /* else: degenerate, leave as-is */
      }
-     /* k=0: xdel[0], ydel[0] are pure-Rayleigh or pure-aerosol top-of-atm
-      * "Phase 0" values, NOT layer-integrated. Treatment matches build code. */
+-    if (atm->tau_abs_layer[0] > 0.0) {
 +    if (st->band_profile && st->band_profile->toa_transport) {
-+        /* The linear formal solver uses BOTH endpoints of the top cell.
-+         * Preserve its scattering depth after adding gas absorption, including
-+         * at the TOA endpoint. A scattering-only endpoint otherwise injects
-+         * a spurious source proportional to the first cell's gas depth. */
-+        const double original = h_old[1] - h_old[0];
-+        const double total = original + atm->tau_abs_layer[0];
-+        if (total > 0.0) {
-+            atm->xdel[0] *= original/total;
-+            atm->ydel[0] *= original/total;
-+        }
-+    }
- 
-     /* Update tau_total to include absorption */
-     atm->tau_total = atm->h[nt];
+         /* The linear formal solver uses BOTH endpoints of the top cell.
+          * Preserve its scattering depth after adding gas absorption, including
+          * at the TOA endpoint. A scattering-only endpoint otherwise injects

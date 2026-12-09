@@ -39,6 +39,50 @@ python3 docs/manual/examples/make_c_luts.py rayleigh \
 
 `jobs.csv`는 **이 도구의 계획표**이며 C의 `--batch` 또는 `--batch-full-grid` 입력 형식이 아니다. 전체 C 인자 배열은 `manifest.json`의 `argv`에 있다. 실행 파일 해시 외에도 사용 소스 커밋과 입력 자료 해시는 따로 보관한다.
 
+## 350–1100 nm 초분광 Rayleigh LUT / Hyperspectral Rayleigh LUT
+
+[시뮬레이션 조건 기술 문서](RAYLEIGH_LUT_350_1100_KO.md)에서 대기·해면·기하 설정, 산소밴드 적분식, 출력 단위와 검증 기준을 확인할 수 있다.
+
+[rayleigh_hyperspectral.py](rayleigh_hyperspectral.py)는 매뉴얼 R38의 해면과 기하에서 350–1100 nm의 대기상단 편광 반사도를 1 nm 간격으로 계산한다. 저장소 최상위에서 아래 명령을 실행한다. 첫 줄은 계획 확인, 둘째 줄은 실제 계산이다.
+
+```powershell
+python docs/manual/examples/rayleigh_hyperspectral.py
+python docs/manual/examples/rayleigh_hyperspectral.py --run --workers 8
+```
+
+| 항목 | 기본값 |
+|---|---|
+| 대기와 해면 | US62 고도분포의 Rayleigh 산란, 1013.25 hPa, 에어로졸 없음. 검은 Fresnel 해면, 풍속 5 m/s, 굴절률 1.34 |
+| 기체 | O₃·H₂O는 0. O₂·NO₂·CO₂·CH₄는 배포된 `usstd76` 흡수기체 프로파일을 사용한다. |
+| 기하 | SZA 40°, VZA 0·30·60°, RAA 0·90·180·270°. 직달 선글린트는 분리하고 확산광의 해면 반사는 포함한다. |
+| 표본 | 양 끝을 포함한 751개 파장 × 12개 관측 방향 = 9,012행 |
+| 분광 처리 | 산소 B밴드 684–698 nm와 A밴드 748–781 nm는 1 nm 창 내부의 산소선과 투과창을 분리해 계산한다. 다른 파장은 기존 탄성 단색 계산을 사용한다. |
+
+**TOA 결과는 `task/rayleigh_350_1100_o2_resolved/toa_rayleigh.csv`에 저장된다.** 산소밴드 안에서 `rho_I/Q/U`는 태양 분광조도 가중 반사도이며, `Ltoa_I/Q/U_W_m2_sr`는 1 nm 폭으로 적분한 복사휘도다. `spectral_treatment`에 각 파장의 처리 방식이 표시된다. `rayleigh_band_manifest.json`에는 기하, 사용한 적분점·수직격자, 실행기·입력 자료와 출력 파일의 해시가 기록된다. 기기 응답을 따로 지정하지 않으면 폭 1 nm의 평탄한 응답을 사용한다.
+
+이 예제에는 Python 3, NumPy, OCRT C 실행기와 탄성 산소밴드 실행기 `ocrt_rayleigh_band_rt`가 필요하다. 소스에서 설치할 때는 기존 C 빌드 후 저장소 최상위에서 다음 명령으로 Windows 실행기를 만든다. Linux에서는 출력 이름에서 `.exe`를 생략한다. 이 실행기는 기존에 검증된 복사전달 소스를 공유한다. 기체 프로파일, 고해상도 산소 표, TSIS 태양 분광표는 패키지에 있다.
+
+```powershell
+python code/OCRT_C/tools/inelastic_worker/build_worker.py --core code/OCRT_C --cc gcc --output code/OCRT_C/build/ocrt_rayleigh_band_rt.exe
+```
+
+- 이전의 **1 nm 평균 단면적** 계산과 기존 조도·투과율 진단 CSV는 `--mean-cross-sections --run`으로 생성한다. 원래 R38의 6기체 무흡수 계산은 `--gas-free --run`을 사용한다. [평균 단면적 모델의 수직격자 검증](../../validation/rayleigh_o2_761_2026-12-09/REVIEW_KO.md)
+- 기존 장면의 평균 단면적 결과를 재사용하려면 완전한 `manifest.json`과 `spectral_lut.csv`가 있는 폴더를 `--reuse-mean-dir`에 지정하고 `--outdir`에는 새 결과 폴더를 지정한다. `--exe`와 `--band-worker`로 각각 실행기를 선택할 수 있다.
+- 산소밴드 계산 도중 실행이 중단되면 같은 명령과 출력 폴더로 다시 실행한다. 프로그램이 기하·격자·실행기·입력 및 계산 코드의 해시를 대조한 뒤 마지막으로 완료된 파장부터 이어간다. 최종 결과는 751개 파장이 모두 완성되면 기록된다.
+- `--groups`와 `--band-layers`는 산소밴드 적분군과 수직격자의 수렴 비교에 사용한다. 저층수에서 최상층 산란광의 편향이 커질 수 있다. [직접 흡수선 계산과 적분 결과 검증](../../validation/rayleigh_o2_spectral_response_2026-12-09/REVIEW_KO.md)
+
+### 센서 분광응답 적용
+
+[rayleigh_sensor_band.py](rayleigh_sensor_band.py)에 완성된 TOA 결과 폴더와 센서 에너지 응답 CSV를 준다. CSV의 두 열은 `wavelength_nm`(진공 nm, 오름차순)과 `response`(0 이상, 상대 에너지 응답)이다. 응답은 표본 사이에서 선형 보간하고 표 밖에서는 0으로 둔다. 모든 유효 응답이 349.5–1100.5 nm 안에 있어야 한다. 광자 반응도 형식의 센서 표는 제조사 규약에 맞춰 에너지 응답으로 환산하여 입력한다.
+
+```powershell
+python docs/manual/examples/rayleigh_sensor_band.py --lut-dir task/rayleigh_350_1100_o2_resolved --srf sensor_srf.csv --output task/sensor_toa.csv
+```
+
+산소밴드에서는 실제 입력한 SRF로 미세 파장에 가중치를 부여해 복사전달 적분을 다시 수행한다. 다른 파장에서는 기존 1 nm 셀의 반사도를 사용해 TSIS 분광조도와 선형 SRF의 곱을 적분한다. 출력은 응답으로 정규화한 복사휘도(W m⁻² sr⁻¹ nm⁻¹), 태양 분광조도로 정규화한 대기상단 반사도, 적분한 I·Q·U로 구한 DoLP다. [검증용 합성 SRF 예시](../../validation/rayleigh_o2_spectral_response_2026-12-09/sensor_test_response.csv)
+
+The default Rayleigh example integrates the O₂ A and B bands before reporting TOA I, Q and U. Outside those windows it uses the native 1 nm center reflectances. Use `--mean-cross-sections` for the original mean-cross-section model and `--gas-free` for the R38 gas settings. A separate sensor-band command applies a supplied spectral response inside the oxygen quadrature. The validation guide distinguishes these outputs from the native irradiance and transmission diagnostics.
+
 ## 핵심 사용 예시 10개 / 10 core worked examples
 
 [run_recipes.py](run_recipes.py)는 LaTeX 매뉴얼 부록 C의 10가지 예시(13개 C 호출)를 선택·계획·실행한다. [recipe_catalog.json](recipe_catalog.json)은 **현재 매뉴얼에 남긴 C 인자의 실행 목록**이다. ID는 R01, R02, R07, R21, R26, R28, R36, R38, R39, R40이며 기본 `--select all`도 이 10개만 포함한다. 설명을 고칠 때는 `latex/ko/09_cookbook.tex`와 `latex/en/09_cookbook.tex`를 직접 수정하고, 명령을 바꾸면 카탈로그도 같은 내용으로 수정한다. Python 표준 라이브러리 외의 패키지는 필요 없다.
