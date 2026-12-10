@@ -1,0 +1,447 @@
+{
+  "profile": "standard-ipss",
+  "public_base_commit": "24dd720a112022c0045299551b5c72443b604b7c",
+  "full_local_reference": {
+    "bands": 751,
+    "winds": 5,
+    "szas": 35,
+    "vzas": 33,
+    "raas": 37,
+    "rows": 160469925,
+    "final_sheets": 131425,
+    "workers": 16,
+    "threads": 1,
+    "session_elapsed_s": 2134.385830799991,
+    "netcdf_bytes": 3064158020
+  },
+  "public_rebuild_single_scene": {
+    "scenario": "Default standard FD profile, with only SZA and wind subset.",
+    "public_cli": "python docs/manual/examples/rayleigh_hyperspectral.py --run --szas 80 --winds 2 --workers 8 --outdir <output>",
+    "public_mode": "standard-ipss",
+    "vertical_layers": 40,
+    "sos_tolerance": 1e-07,
+    "sza_deg": 80,
+    "wind_m_s": 2,
+    "wavelength_nm": [
+      350,
+      1100
+    ],
+    "wavelength_step_nm": 1,
+    "wavelengths": 751,
+    "vza_count": 33,
+    "raa_count": 37,
+    "observations": 916971,
+    "output_field_values": 5501826,
+    "cold_wall_seconds": 17.654951,
+    "workers": 8,
+    "threads": 1,
+    "fields": {
+      "Ltoa_I": {
+        "different_float32_values": 0,
+        "max_abs_difference": 0.0,
+        "max_fraction_of_reference_I": 0.0
+      },
+      "Ltoa_Q": {
+        "different_float32_values": 0,
+        "max_abs_difference": 0.0,
+        "max_fraction_of_reference_I": 0.0
+      },
+      "Ltoa_U": {
+        "different_float32_values": 0,
+        "max_abs_difference": 0.0,
+        "max_fraction_of_reference_I": 0.0
+      },
+      "rho_I": {
+        "different_float32_values": 0,
+        "max_abs_difference": 0.0,
+        "max_fraction_of_reference_I": 0.0
+      },
+      "rho_Q": {
+        "different_float32_values": 0,
+        "max_abs_difference": 0.0,
+        "max_fraction_of_reference_I": 0.0
+      },
+      "rho_U": {
+        "different_float32_values": 0,
+        "max_abs_difference": 0.0,
+        "max_fraction_of_reference_I": 0.0
+      }
+    },
+    "F0_bitwise_equal": true,
+    "node_count_matches": true,
+    "oxygen_7point_bands": 49,
+    "public_run_signature": "962f838adf7fde684e2bd749b7649512bafd6291c9910fcc6bde05c9a1ba37f1",
+    "reviewed_run_signature": "75aad34bcd63f86f942fcf7892aaa4a3b9c53f862c5c0b599990eb849262b55c",
+    "all_bitwise_equal": true
+  },
+  "public_rebuild_sampled_grid": {
+    "geometry": {
+      "wavelength_nm": [
+        350,
+        555,
+        687,
+        761,
+        1100
+      ],
+      "wind_m_s": [
+        2,
+        20
+      ],
+      "sza_deg": [
+        0,
+        80,
+        85
+      ],
+      "vza_deg": [
+        0.0,
+        2.5,
+        5.0,
+        7.5,
+        10.0,
+        12.5,
+        15.0,
+        17.5,
+        20.0,
+        22.5,
+        25.0,
+        27.5,
+        30.0,
+        32.5,
+        35.0,
+        37.5,
+        40.0,
+        42.5,
+        45.0,
+        47.5,
+        50.0,
+        52.5,
+        55.0,
+        57.5,
+        60.0,
+        62.5,
+        65.0,
+        67.5,
+        70.0,
+        72.5,
+        75.0,
+        77.5,
+        80.0
+      ],
+      "raa_deg": [
+        0.0,
+        5.0,
+        10.0,
+        15.0,
+        20.0,
+        25.0,
+        30.0,
+        35.0,
+        40.0,
+        45.0,
+        50.0,
+        55.0,
+        60.0,
+        65.0,
+        70.0,
+        75.0,
+        80.0,
+        85.0,
+        90.0,
+        95.0,
+        100.0,
+        105.0,
+        110.0,
+        115.0,
+        120.0,
+        125.0,
+        130.0,
+        135.0,
+        140.0,
+        145.0,
+        150.0,
+        155.0,
+        160.0,
+        165.0,
+        170.0,
+        175.0,
+        180.0
+      ]
+    },
+    "bands": {
+      "350": {
+        "spectral_nodes_per_1nm": 1,
+        "F0_float64_bitwise_equal": true,
+        "F0_max_abs_difference_W_m2": 0.0,
+        "all_six_fields_bitwise_equal": true,
+        "fields": {
+          "rho_I": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "rho_Q": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "rho_U": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_I": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_Q": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_U": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          }
+        }
+      },
+      "555": {
+        "spectral_nodes_per_1nm": 1,
+        "F0_float64_bitwise_equal": true,
+        "F0_max_abs_difference_W_m2": 0.0,
+        "all_six_fields_bitwise_equal": true,
+        "fields": {
+          "rho_I": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "rho_Q": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "rho_U": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_I": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_Q": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_U": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          }
+        }
+      },
+      "687": {
+        "spectral_nodes_per_1nm": 7,
+        "F0_float64_bitwise_equal": true,
+        "F0_max_abs_difference_W_m2": 0.0,
+        "all_six_fields_bitwise_equal": true,
+        "fields": {
+          "rho_I": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "rho_Q": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "rho_U": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_I": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_Q": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_U": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          }
+        }
+      },
+      "761": {
+        "spectral_nodes_per_1nm": 7,
+        "F0_float64_bitwise_equal": true,
+        "F0_max_abs_difference_W_m2": 0.0,
+        "all_six_fields_bitwise_equal": true,
+        "fields": {
+          "rho_I": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "rho_Q": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "rho_U": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_I": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_Q": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_U": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          }
+        }
+      },
+      "1100": {
+        "spectral_nodes_per_1nm": 1,
+        "F0_float64_bitwise_equal": true,
+        "F0_max_abs_difference_W_m2": 0.0,
+        "all_six_fields_bitwise_equal": true,
+        "fields": {
+          "rho_I": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "rho_Q": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "rho_U": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_I": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_Q": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          },
+          "Ltoa_U": {
+            "different_float32_values": 0,
+            "max_abs_difference": 0.0,
+            "max_fraction_of_reference_I": 0.0,
+            "worst_geometry": null
+          }
+        }
+      }
+    },
+    "grid_and_units_checked": true,
+    "total_cells": 36630,
+    "max_allowed_fraction_of_reference_I": 0.0,
+    "total_stokes_values": 219780,
+    "total_different_float32_values": 0,
+    "pass": true
+  },
+  "resume": {
+    "profile": "default standard",
+    "wavelengths": [
+      555,
+      687,
+      761,
+      1100
+    ],
+    "sza": [
+      0,
+      80
+    ],
+    "winds": [
+      2,
+      8
+    ],
+    "total_sheets": 16,
+    "interrupted_after_checkpoint_writes": 4,
+    "first_controller_workers": 2,
+    "resume_workers": 3,
+    "independent_cold_workers": 2,
+    "independent_cold_threads": 2,
+    "reference_checkpoint_values_match": true,
+    "preserved_all_preexisting_checkpoint_hashes_and_timings": true,
+    "all_exported_fields_bitwise_equal": true,
+    "physical_values_compared": {
+      "rho_I": 19536,
+      "rho_Q": 19536,
+      "rho_U": 19536,
+      "Ltoa_I": 19536,
+      "Ltoa_Q": 19536,
+      "Ltoa_U": 19536
+    },
+    "second_controller_rejected": true,
+    "changed_axes_rejected": true,
+    "empty_sqlite_checkpoint": {
+      "preexisting_sheets": 2,
+      "injected_checkpoint_bytes": 0,
+      "status_count_correct_before_resume": true,
+      "recovered_bands_nm": [
+        555,
+        687
+      ],
+      "total_sheets_after_resume": 12,
+      "prior_rows_unmodified": true,
+      "all_netcdf_values_bitwise_equal_to_separate_cold_run": true
+    }
+  }
+}

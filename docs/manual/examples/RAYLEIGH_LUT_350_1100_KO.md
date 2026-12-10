@@ -1,6 +1,51 @@
 # 350–1100 nm Rayleigh LUT의 시뮬레이션 조건과 재현 방법
 
-이 예제는 에어로졸이 없는 대기와 바람이 부는 검은 Fresnel 해면을 대상으로 대기상단(TOA) 편광 복사휘도와 반사도를 계산한다. 태양천정각을 40°에 고정하고 751개 중심 파장과 12개 관측 방향을 조합해 9,012행을 만든다. 산소 A·B 밴드에서는 한 개의 1 nm 출력값에 기여하는 흡수선과 투과창을 분리해 복사전달을 계산한다. [실행 예제](rayleigh_hyperspectral.py) · [검증 그림 및 기준 수치](../../validation/rayleigh_o2_spectral_response_2026-12-09/REVIEW_KO.md)
+기본 프로파일 `standard`는 대기보정용 FD 격자 전체에 대해 편광 복사휘도와 반사도의 NetCDF를 만든다. `--profile r38`은 12개 관측 방향의 매뉴얼 장면과 산소 A·B대역·센서 응답 검증에 사용한 CSV를 생성한다. [실행 예제](rayleigh_hyperspectral.py)
+
+## 기본 FD 계산
+
+| 항목 | `standard` 설정 |
+|---|---|
+| 파장 | 진공 중심 파장 350–1100 nm, 양 끝을 포함해 1 nm 간격 751개. 각 출력은 중심 ±0.5 nm의 단위 평탄 에너지 응답에 해당한다. |
+| 기하·풍속 | SZA 0–85°(2.5° 간격, 35개), VZA 0–80°(2.5°, 33개), RAA 0–180°(5°, 37개). 풍속 2·4·8·12·20 m/s. 한 장면의 1,221개 시선은 한 수송 해에서 얻는다. |
+| 대기 | 해수면, 위도 45°, 지표기압 1013 hPa, AOD₅₅₅ 0. Bodhaine 분자 광학두께와 US62 분자 기둥량, AFGL `usstd76`의 기체 프로파일을 사용한다. O₃·H₂O 컬럼은 0이며 O₂·NO₂·CO₂·CH₄는 설치 프로파일의 농도를 유지한다. |
+| 수면 | 굴절률 1.34의 검은 Fresnel 해면과 풍속별 Cox–Munk 거칠기. 태양광이 대기 산란 없이 해면에서 반사되어 센서에 도달하는 직달 선글린트 항을 분리한다. 대기 산란과 확산광 해면 반사는 포함하며 물이탈광은 0이다. |
+| 수송 | 대기 40층, 양의 천정각 구적 절점 24개, 평면 벡터 SOS 수렴 허용오차 10⁻⁷, 최대 128차. 기본 IPSS의 방향별 구각 보정계수 κ를 수렴한 평면 Stokes 장에 적용한다. 출력 보간에 쓰는 명시적 VZA 절점은 0°다. |
+
+702개 일반 파장에서는 중심 파장의 광학 상태로 한 번 계산하고 해당 1 nm의 TSIS 태양에너지를 사용한다. O₂ B대역 684–698 nm(15개)와 A대역 748–781 nm(34개)에서는 각 1 nm 창의 0.0001 nm 층별 산소 흡수표를 사용한다. 각 대표 파장에서 산소 프로파일을 적용해 평면 SOS와 방향별 κ를 모두 계산한다. 기본 배정은 창마다 7점이며 한 SZA·풍속에 대해 전체 751개 출력의 수송 상태 수는 1,045개다. [고해상도 산소 입력](../../../code/OCRT_Inelastic/data/gas_bands/spectra.json) · [TSIS 입력](../../../code/OCRT_Inelastic/data/solar/f0_tsis_1nm.txt)
+
+강한 흡수선에서 7점 Double-K 조건을 충족하면, 가스 수직 광학두께 좌표에서 I로 파장별 변화율을 구하고 각 대표점의 부호 있는 I·Q·U를 복원한다. 이 조건을 충족하지 않는 산소 창에서는 층별 투과율에 근거해 실제 파장 7개를 선택하고, 그 파장들의 Stokes에 선형 가중치를 적용한다. 두 경우 모두 복원한 복사장을 창 전체의 TSIS 에너지로 가중한다.
+
+### 실행 및 재개
+
+저장소 최상위에서 Python 3.10 이상, NumPy, netCDF4, threadpoolctl, Git, OpenMP를 지원하는 GCC를 사용한다. Windows에서는 MinGW-w64 GCC를 사용한다. Python 패키지는 `python -m pip install numpy netCDF4 threadpoolctl`로 설치할 수 있다. 아래 대표 장면으로 일반 파장과 두 산소 대역을 함께 확인할 수 있다.
+
+```powershell
+python docs/manual/examples/rayleigh_hyperspectral.py
+python code/OCRT_C/tools/rayleigh_fd/build_worker.py --cc gcc --jobs 8
+python docs/manual/examples/rayleigh_hyperspectral.py --run --bands 555 687 761 --szas 80 --winds 2 --workers 3 --outdir task/rayleigh_fd_test
+```
+
+전체 LUT는 별도 폴더에서 생성한다.
+
+```powershell
+python docs/manual/examples/rayleigh_hyperspectral.py --run --outdir task/rayleigh_fd_standard
+python docs/manual/examples/rayleigh_hyperspectral.py --status --outdir task/rayleigh_fd_standard
+```
+
+`--bands`, `--szas`, `--winds`는 전체 축에서 사용할 값들을 공백으로 구분해 지정한다. `--workers`로 독립 작업 수를 선택한다. 각 작업의 입력은 한 파장·SZA·풍속이며 다른 풍속 작업의 κ나 해면 반사 결과를 참조하지 않는다. `--fd-worker`에는 빌드한 실행기의 경로를 지정할 수 있다. 중간에 종료되면 입력·실행기·축과 출력 폴더를 유지하고 같은 명령을 다시 실행한다. 체크포인트를 이용해 완료된 장면을 건너뛰고 마지막에 NetCDF를 조립한다. 설정을 바꾼 실행에는 별도 폴더를 쓴다.
+
+### 산출물과 검증 범위
+
+전체 `rayleigh_fd.nc`에는 파장·SZA·풍속 조합 131,425개, 관측 셀 160,469,925개가 있다. `rho_I`, `rho_Q`, `rho_U`는 무차원 TOA 반사도이고, `Ltoa_I`, `Ltoa_Q`, `Ltoa_U`는 1 nm 대역 적분 복사휘도(W m⁻² sr⁻¹)다. 여섯 변수의 축 순서는 `wind, wavelength, raa, vza, sza`다. `F0`는 같은 창의 입사 태양에너지(W m⁻²)로, 각 성분에 대해 $L_{j,\mathrm{TOA}}=\rho_j F_0\cos(\mathrm{SZA})/\pi$가 성립한다. `spectral_nodes`는 실제 사용한 대표점 수다. 세션의 완료 상태와 전체 셀 수, 각 변수의 유한값, 양의 I를 확인할 수 있다.
+
+동일 설정의 2026년 12월 10일 Windows 기준 실행은 16개 작업 × 1스레드로 빈 체크포인트부터 최종 NetCDF까지 **35분 34초**가 걸렸다. 최종 파일 크기는 3,064,158,020바이트(3.06 GB)였다. 전체 여섯 변수에 결측·비유한 값이 없었고, 555 nm의 모든 풍속과 방향에서 여섯 변수가 별도 단일 파장 실행과 비트 단위로 일치했다. 컴파일러·저장장치·CPU·프로세스 수에 따라 시간과 파일 크기는 달라질 수 있다. 555 nm에서 기본 IPSS의 TOA I와 검토용 400층 IPSSM(4)의 차이는 고정밀 I 기준 RMS 1.14%, 최대 11.07%였다(SZA 82.5°, VZA 80°, RAA 180°, 2 m/s). 이는 두 수송 설정 사이의 차이다.
+
+공개 소스 재빌드 검증은 SZA 80°·풍속 2 m/s의 751파장 전 방향과 350·555·687·761·1100 nm의 SZA 0·80·85° 및 풍속 2·20 m/s를 대상으로 했다. 로컬 전체 FD 기준과 비교한 여섯 출력 변수의 모든 값이 이 빌드에서 비트 단위로 일치했다. [검증 수치](../../validation/rayleigh_fd_standard_2026-12-10/validation.json) · [다섯 파장 NetCDF 대조 코드](../../validation/rayleigh_fd_standard_2026-12-10/compare_standard.py)
+
+## R38 12방향 CSV 예제
+
+아래 1–6절은 `--profile r38`에 해당한다. 이 프로파일은 SZA 40°에서 751개 중심 파장과 12개 관측 방향을 조합해 9,012행을 생성한다. R38 센서 예제는 여기서 작성한 CSV와 실행 기록을 입력으로 받는다. [검증 그림 및 기준 수치](../../validation/rayleigh_o2_spectral_response_2026-12-09/REVIEW_KO.md)
 
 ## 1. 물리 장면과 수치 설정
 
@@ -100,8 +145,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Rayleigh 밴드 실행기 빌드 실패' }
 ```
 
 ```powershell
-python .\docs\manual\examples\rayleigh_hyperspectral.py
-python .\docs\manual\examples\rayleigh_hyperspectral.py --run --workers 8
+python .\docs\manual\examples\rayleigh_hyperspectral.py --profile r38
+python .\docs\manual\examples\rayleigh_hyperspectral.py --profile r38 --run --workers 8
 if ($LASTEXITCODE -ne 0) { throw 'Rayleigh LUT 생성 실패' }
 ```
 
@@ -111,8 +156,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Rayleigh LUT 생성 실패' }
 |---|---|
 | `--workers N` | 동시 작업 수. 기본 4이며 개별 RT 실행은 OpenMP 1스레드를 사용한다. 검증 실행에서는 기존의 완성된 평균 단면적 LUT를 재사용했고 12개 작업자의 산소밴드 생성에 약 11분 14초가 걸렸다. 처음부터 만드는 전체 소요시간은 여기에 중심 파장 LUT 계산시간이 더해진다. |
 | `--groups N` / `--band-layers N` | 0.25 nm당 최대 그룹 수(기본 64) / 그룹별 대기 RT 층 수(기본 3,200). |
-| `--mean-cross-sections --run` | 이전 1 nm 평균 단면적 기준을 다시 만드는 대조 모드. 기본 출력은 `task/rayleigh_350_1100_usstd76_o3_h2o_off/spectral_lut.csv`다. |
-| `--gas-free --run` | 여섯 기체 컬럼을 모두 0으로 만든 매뉴얼 R38 대조. 이 모드는 O₂만 끈 대조와 조건이 다르므로 두 표의 O₂ 효과 계산에 사용하지 않는다. |
+| `--profile r38 --mean-cross-sections --run` | 이전 1 nm 평균 단면적 기준을 다시 만드는 대조 모드. 기본 출력은 `task/rayleigh_350_1100_usstd76_o3_h2o_off/spectral_lut.csv`다. |
+| `--profile r38 --gas-free --run` | 여섯 기체 컬럼을 모두 0으로 만든 매뉴얼 R38 대조. 이 모드는 O₂만 끈 대조와 조건이 다르므로 두 표의 O₂ 효과 계산에 사용하지 않는다. |
 | `--reuse-mean-dir PATH` | 같은 장면의 완성된 `spectral_lut.csv`와 `manifest.json`가 있는 폴더를 지정한다. 실행기·입력 장면·파장·각도·해시를 검사한다. |
 | `--exe PATH` / `--band-worker PATH` | 각각 중심 파장 C 실행기와 산소밴드 실행기의 경로다. 상대 경로의 기준은 `code/OCRT_C`다. |
 

@@ -1,4 +1,4 @@
-"""Build a 350-1100 nm Rayleigh LUT over a black Fresnel ocean with O3 and H2O off."""
+"""Preview or build the standard hyperspectral FD Rayleigh LUT or the R38 example."""
 
 import argparse
 import json
@@ -12,7 +12,20 @@ def main():
     project = Path(__file__).resolve().parents[3]
     core = project / "code" / "OCRT_C"
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run", action="store_true", help="Compute the LUT (default: preview only).")
+    parser.add_argument("--profile", choices=("standard", "r38"),
+                        help="Standard FD grid (default) or the legacy single-scene R38 example.")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--run", action="store_true", help="Compute the LUT. Omit to preview the plan.")
+    action.add_argument("--status", action="store_true", help="Report saved sheets for the standard FD run.")
+    parser.add_argument("--bands", type=int, nargs="+", metavar="NM",
+                        help="Standard FD wavelengths from 350 to 1100 nm (default: all 751).")
+    parser.add_argument("--szas", type=float, nargs="+", metavar="DEG",
+                        help="Standard FD solar zenith angles on the 0:2.5:85 degree grid (default: all).")
+    parser.add_argument("--winds", type=int, nargs="+", metavar="M/S",
+                        help="Standard FD wind speeds selected from 2, 4, 8, 12 and 20 m/s (default: all).")
+    parser.add_argument("--fd-worker", type=Path,
+                        help="Standard FD worker executable, absolute or relative to code/OCRT_C.")
+    parser.add_argument("--threads", type=int, help="Threads per standard FD worker (default: 1).")
     parser.add_argument("--gas-free", action="store_true",
                         help="Set all six gas columns to zero to reproduce the original R38 example.")
     parser.add_argument("--mean-cross-sections", action="store_true",
@@ -21,16 +34,37 @@ def main():
                         help="Reuse the checked native baseline in this directory for resolved O2.")
     parser.add_argument("--band-worker", type=Path,
                         help="Rayleigh band worker executable, absolute or relative to code/OCRT_C.")
-    parser.add_argument("--groups", type=int, default=64, help="Maximum O2 profile groups per 0.25 nm.")
-    parser.add_argument("--band-layers", type=int, default=3200, help="Atmospheric layers per resolved O2 solve.")
+    parser.add_argument("--groups", type=int, help="R38 maximum O2 profile groups per 0.25 nm (default: 64).")
+    parser.add_argument("--band-layers", type=int, help="R38 atmospheric layers per resolved O2 solve (default: 3200).")
     parser.add_argument("--outdir", type=Path,
                         help="New result directory. Relative paths start at the current directory.")
-    parser.add_argument("--workers", type=int, default=4, help="Concurrent wavelengths (default: 4).")
+    parser.add_argument("--workers", type=int,
+                        help="Concurrent jobs. Standard uses up to 16, limited by CPUs and threads. R38 uses 4.")
     parser.add_argument("--exe", type=Path,
-                        default=Path("build") / ("ocrt_x86-64-v3.exe" if os.name == "nt" else "ocrt"),
-                        help="OCRT executable, absolute or relative to code/OCRT_C.")
+                        help="R38 OCRT executable, absolute or relative to code/OCRT_C.")
     args = parser.parse_args()
 
+    legacy_options = (args.gas_free or args.mean_cross_sections
+                      or any(x is not None for x in (args.reuse_mean_dir, args.band_worker,
+                                                     args.groups, args.band_layers, args.exe)))
+    args.profile = args.profile or ("r38" if legacy_options else "standard")
+    if args.profile == "standard":
+        if legacy_options:
+            parser.error("R38 gas, band or executable options cannot be used with --profile standard.")
+        if args.threads is None:
+            args.threads = 1
+        if args.fd_worker is not None:
+            args.fd_worker = core / args.fd_worker
+        sys.path.insert(0, str(core / "scripts"))
+        from rayleigh_fd import run_standard
+        return run_standard(core, args)
+    if args.status or any(x is not None for x in (args.bands, args.szas, args.winds, args.fd_worker, args.threads)):
+        parser.error("--status, --bands, --szas, --winds, --fd-worker and --threads require the standard profile.")
+    args.workers = 4 if args.workers is None else args.workers
+    args.groups = 64 if args.groups is None else args.groups
+    args.band_layers = 3200 if args.band_layers is None else args.band_layers
+    if args.exe is None:
+        args.exe = Path("build") / ("ocrt_x86-64-v3.exe" if os.name == "nt" else "ocrt")
     resolved = not (args.gas_free or args.mean_cross_sections)
     if (args.reuse_mean_dir or args.band_worker) and not resolved:
         parser.error("--reuse-mean-dir and --band-worker apply to resolved O2 only.")

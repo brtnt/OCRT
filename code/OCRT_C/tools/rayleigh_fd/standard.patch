@@ -1,0 +1,73 @@
+--- a/main.c
++++ b/main.c
+@@ -50,2 +50,4 @@
++#include "fd_standard.h"
++
+ /* Scalar FF validation mode IOP table: ASCII/CSV columns wavelength_nm,a,b.
+  * Header aliases accepted for a,b to support hand-written input files. */
+@@ -3730,2 +3732,10 @@
++    if (getenv("FD_INPUT") || getenv("FD_OUTPUT")) {
++        if (!use_absorption) return 2;
++        const int status = fd_standard_run(&cs, &opts, &abs_state_local,
++                                           getenv("FD_INPUT"), getenv("FD_OUTPUT"));
++        rt_absorption_free(&abs_state_local);
++        return status;
++    }
++
+     /* v1.2 LUT-PERF (2026-07-21): dispatch ocean full-grid/batch before
+      * the ordinary single-case solve.  The previous control flow executed one
+--- a/rt_solver.c
++++ b/rt_solver.c
+@@ -67,2 +67,5 @@
++#include "fd_standard.h"
++#include "fd_sos.inc"
++
+ /* Coupled full-grid atmospheric caches are file-scope so the native ocean LUT
+  * driver can consume the already solved all-view/all-azimuth fields directly.
+@@ -1409,4 +1411,9 @@
+                                   &kappa_g, NULL, NULL, NULL);
+                     rho_I_g *= kappa_g; rho_Q_g *= kappa_g; rho_U_g *= kappa_g;
++                    if (fd_standard_active) {
++                        fd_pi_l_over_f0[iv][ir][0] = kappa_g * I_TOA_g;
++                        fd_pi_l_over_f0[iv][ir][1] = kappa_g * Q_TOA_g;
++                        fd_pi_l_over_f0[iv][ir][2] = kappa_g * U_TOA_g;
++                    }
+                     /* Diagnostic (env-gated, inert by default): dump kappa for
+                      * IPSS and for the literature "PSS" convention (spherical
+@@ -3055,2 +3063,13 @@
++    if (fd_standard_active && use_surf_first_order) {
++        const double *primary[3] = {primary_I, primary_Q, primary_U};
++        const double *seed[3] = {surf_seed_I, surf_seed_Q, surf_seed_U};
++        double *sum[3] = {total_I, total_Q, total_U};
++        int rc = fd_surface_sos(atm, m, ws, &surface_boundary, n_water, q_convention,
++                                opts, primary, seed, sum, result);
++        free(surf_seed_I); free(surf_seed_Q); free(surf_seed_U);
++        free(order1_I); free(order1_Q); free(order1_U);
++        rt_surface_boundary_free(&surface_boundary);
++        return rc;
++    }
+     if (opts->max_iterations == 1) {
+         if (use_surf_first_order) {
+--- a/rt_ipss.c
++++ b/rt_ipss.c
+@@ -641,5 +641,19 @@
+             double tau_sun;
+             if (mode == RT_IPSS_SUN_SPHERICAL) {
+-                tau_sun = rt_ipss_tau_sun_at(G, rB);
++                /* On an outward solar ray each shell is crossed once, in order. */
++                const double b = -sqrt(fmax(0., 1.-mu_s*mu_s))*rB[0] + mu_s*rB[2];
++                if (b <= 0.) {
++                    tau_sun = rt_ipss_tau_sun_at(G, rB);
++                } else {
++                    const double rad2 = rB[0]*rB[0] + rB[1]*rB[1] + rB[2]*rB[2];
++                    double prev = 0., acc = 0.;
++                    for (int l = j; l < G->nlay; ++l) {
++                        double radius = G->Re + G->h_edge[l+1];
++                        double end = sqrt(b*b - (rad2 - radius*radius)) - b;
++                        acc += (end-prev)*G->beta[l];
++                        prev = end;
++                    }
++                    tau_sun = acc;
++                }
+             } else if (mode == RT_IPSS_SUN_NADIR) {
+                 const double rN[3] = { 0.0, 0.0, G->Re + hB };
