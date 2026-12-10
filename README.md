@@ -2,6 +2,8 @@
 
 Repository: https://github.com/brtnt/OCRT (public; academic and non-commercial license)
 
+**First simulation:** [Run a 555 nm polarized case from the repository root](QUICKSTART.md)
+
 **Documentation:** [directory guide](docs/README.md) · [Korean PDF](docs/manual/OCRT_Manual_KO.pdf) · [English PDF](docs/manual/OCRT_Manual_EN.pdf) · [LaTeX sources](docs/manual/latex/README.md)
 
 OCRT is a coupled atmosphere–ocean vector radiative transfer code for ocean-colour
@@ -95,6 +97,8 @@ algorithm for vector radiative transfer. *JQSRT* 282, 108132.
 # OCRT — 해색 벡터 복사전달 코드
 
 저장소: https://github.com/brtnt/OCRT (공개, 학술·비상업 라이선스)
+
+**첫 실행:** [저장소 루트에서 555 nm 편광 한 장면 계산하기](QUICKSTART.md)
 
 **문서:** [디렉토리 안내](docs/README.md) · [한글판 PDF](docs/manual/OCRT_Manual_KO.pdf) · [영문판 PDF](docs/manual/OCRT_Manual_EN.pdf) · [LaTeX 원본](docs/manual/latex/README.md)
 

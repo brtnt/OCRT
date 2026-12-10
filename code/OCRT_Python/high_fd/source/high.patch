@@ -1,0 +1,185 @@
+--- a/fd_sos.inc
++++ b/fd_sos.inc
+@@ -1,11 +1,16 @@
+ /* Atmospheric collision orders, with reflection at the lower boundary
+  * within the same order. The directly reflected solar beam seeds the
+  * first atmospheric collision. It is excluded from the final glint-free field. */
++enum { FD_RING_CAPACITY = 513, FD_FOURIER_CAPACITY = 33 };
++static double fd_four_orders_ring[3][FD_RING_CAPACITY];
++static double fd_four_orders_grid[3][FD_VZA][FD_FOURIER_CAPACITY];
+ static int fd_surface_sos(const rt_atm_t *atm, int m, const rt_legendre_workspace_t *ws,
+                           const rt_surface_boundary_t *boundary, double nw, int q_convention,
+                           const rt_solver_sos_options_t *opts, const double *primary[3],
+                           const double *seed[3], double *sum[3], rt_solver_sos_result_t *result) {
+     const int nt = atm->n_layers, n = atm->n_mu, stride = 2*n + 1;
++    if (2*n >= FD_RING_CAPACITY || m >= FD_FOURIER_CAPACITY) return -1;
++    memset(fd_four_orders_ring, 0, sizeof(fd_four_orders_ring));
+     const size_t field = (size_t)(nt + 1) * stride;
+     double *work = calloc(6 * field + 3 * n, sizeof(double));
+     double *transmission = malloc((size_t)(nt + 1) * n * sizeof(double));
+@@ -35,6 +40,11 @@
+             for (int j = 1; j <= n; ++j)
+                 for (int c = 0; c < 3; ++c)
+                     order[c][(size_t)l*stride+n+j] += transmission[(size_t)l*n+j-1] * reflected[c][j-1];
++        // Record the first four atmospheric collisions on the outgoing TOA ring.
++        if (k <= 4)
++            for (int c = 0; c < 3; ++c)
++                for (int j = 1; j <= n; ++j)
++                    fd_four_orders_ring[c][n+j] += order[c][n+j];
+         double peak = 0., total = 0.;
+         for (int c = 0; c < 3; ++c)
+             for (size_t q = 0; q < field; ++q) {
+--- a/fd_standard.c
++++ b/fd_standard.c
+@@ -1,22 +1,24 @@
+ /* Full-direction sheets for one independent wind and solar angle. */
+ #include <math.h>
++#include <stdlib.h>
+ #include <stdio.h>
+ #include "fd_standard.h"
+ #include "rt_band_profile.h"
+ #include "rt_solver.h"
+ 
+-double fd_pi_l_over_f0[FD_VZA][FD_RAA][3];
++double fd_stokes[FD_VZA][FD_RAA][7], fd_kappa[FD_VZA][FD_RAA];
++FILE *fd_profiles;
+ int fd_standard_active;
+ 
+ int fd_standard_run(rt_case_t *scene, rt_options_t *options, rt_absorption_t *absorption,
+                     const char *input_path, const char *output_path) {
+     enum { NL = RT_BAND_AFGL_LAYERS, NDIR = FD_VZA * FD_RAA };
+     if (!input_path || !output_path || !absorption || absorption->atm.n_levels != NL + 1 ||
+-        !options->pssa || options->ipss_coupled || options->n_layers != 40 ||
+-        options->n_mu != 24 || options->sos.max_iterations != 128 || options->sos.tolerance != 1e-7 ||
++        !options->pssa || options->ipss_coupled || options->n_layers != 400 ||
++        options->n_mu != 24 || options->sos.max_iterations != 128 || options->sos.tolerance != 1e-10 ||
+         scene->surface != RT_SURFACE_BLACK_FRESNEL_OCEAN || !scene->decouple_sunglint ||
+-        scene->aerosol_on || scene->vza_deg != 0.0 || scene->raa_deg != 0.0) {
+-        fprintf(stderr, "FD worker requires the standard 40-layer basic IPSS black Fresnel ocean scene.\n");
++        scene->aerosol_on || scene->vza_deg != 62.5 || scene->raa_deg != 90.0) {
++        fprintf(stderr, "FD worker requires the 400-layer IPSSM(4) black Fresnel ocean scene.\n");
+         return 2;
+     }
+ 
+@@ -37,6 +39,12 @@
+     if (!input) { perror(input_path); return 1; }
+     FILE *output = fopen(output_path, "wb");
+     if (!output) { perror(output_path); fclose(input); return 1; }
++    FILE *kappa = NULL;
++    fd_profiles = getenv("FD_PROFILES") ? output : NULL;
++    if (!fd_profiles) {
++        const char *path = getenv("FD_KAPPA");
++        if (!path || !(kappa = fopen(path, "rb"))) { fclose(input); fclose(output); return 1; }
++    }
+     rt_band_profile_t profile = {.gas = RT_GAS_O2, .toa_transport = 1};
+     absorption->band_profile = &profile;
+     fd_standard_active = 1;
+@@ -53,18 +61,27 @@
+             profile.effective_cross_section[i] = row[i+1] / o2_column[i];
+             profile.total_tau += row[i+1];
+         }
++        if (kappa && fread(fd_kappa, sizeof(fd_kappa), 1, kappa) != 1) goto done;
+         rt_result_t result = {0};
+         if (rt_solve_case_pol_lut(scene, options, NULL, &result, &grid) || !result.converged) goto done;
+-        for (int iv = 0; iv < FD_VZA; ++iv)
+-            for (int ia = 0; ia < FD_RAA; ++ia)
+-                for (int c = 0; c < 3; ++c)
+-                    if (!isfinite(fd_pi_l_over_f0[iv][ia][c])) goto done;
+-        if (fwrite(fd_pi_l_over_f0, sizeof(fd_pi_l_over_f0), 1, output) != 1) goto done;
++        if (!fd_profiles) {
++            const double mu = cos(scene->sza_deg * RT_F_SOLAR_PI / 180.);
++            for (int iv=0; iv<FD_VZA; ++iv)
++                for (int ir=0; ir<FD_RAA; ++ir) {
++                    const int direction = iv*FD_RAA+ir;
++                    for (int c=0; c<7; ++c) if (!isfinite(fd_stokes[iv][ir][c])) goto done;
++                    for (int c=0; c<3; ++c)
++                        if (fabs(rho[c][direction]*mu - fd_stokes[iv][ir][1+c]) > 2e-12) goto done;
++                }
++            if (fwrite(fd_stokes, sizeof(fd_stokes), 1, output) != 1) goto done;
++        }
+         ++count;
+     }
+     if (bytes == 0 && !ferror(input) && count > 0) status = 0;
+ done:
+     if (status) fprintf(stderr, "Invalid FD gas row or unconverged transport after %d rows.\n", count);
++    if (kappa) fclose(kappa);
++    fd_profiles = NULL;
+     if (fclose(output)) status = 1;
+     fclose(input);
+     fd_standard_active = 0;
+--- a/fd_standard.h
++++ b/fd_standard.h
+@@ -1,11 +1,13 @@
+ #ifndef OCRT_FD_STANDARD_H
+ #define OCRT_FD_STANDARD_H
+ 
++#include <stdio.h>
+ #include "rt_absorption.h"
+ #include "rt_types.h"
+ 
+ enum { FD_VZA = 33, FD_RAA = 37 };
+-extern double fd_pi_l_over_f0[FD_VZA][FD_RAA][3];
++extern double fd_stokes[FD_VZA][FD_RAA][7], fd_kappa[FD_VZA][FD_RAA];
++extern FILE *fd_profiles;
+ extern int fd_standard_active;
+ int fd_standard_run(rt_case_t *scene, rt_options_t *options, rt_absorption_t *absorption,
+                     const char *input_path, const char *output_path);
+--- a/rt_solver.c
++++ b/rt_solver.c
+@@ -821,6 +821,17 @@
+             rc = -1; goto cleanup;
+         }
+         ipss_ready = 1;
++        if (fd_profiles) {
++            if (nt != 400 || ipss_geo.w_src || ipss_geo.n_quad != 2 ||
++                fwrite(ipss_geo.h_edge, sizeof(double), nt+1, fd_profiles) != (size_t)(nt+1) ||
++                fwrite(ipss_geo.beta, sizeof(double), nt, fd_profiles) != (size_t)nt ||
++                fwrite(ipss_geo.omega, sizeof(double), nt, fd_profiles) != (size_t)nt) {
++                rc = -1;
++                goto cleanup;
++            }
++            out->converged = 1;
++            goto cleanup;
++        }
+         if (opts->ipss_coupled) {
+             reflected_beam = calloc((size_t)nt + 1u, sizeof(*reflected_beam));
+             if (!reflected_beam) { rc = -1; goto cleanup; }
+@@ -1085,6 +1096,10 @@
+             const double *mu_quad_pos = &atm.rm[+1];
+             const int n_vza_g = lut_out->n_vza;
+             for (int iv = 0; iv < n_vza_g; ++iv) {
++                if (fd_standard_active)
++                    for (int c = 0; c < 3; ++c)
++                        fd_four_orders_grid[c][iv][m] = pchip_view_at_toa(
++                            fd_four_orders_ring[c], n_mu, mu_quad_pos, mu_v_grid[iv]);
+                 I_per_m_grid[m * n_vza_g + iv] =
+                     pchip_view_at_toa(total_i, n_mu, mu_quad_pos, mu_v_grid[iv]);
+                 Q_per_m_grid[m * n_vza_g + iv] =
+@@ -1408,13 +1423,22 @@
+                 /* v1.11 IPSS Eq. (7) per grid direction (see rt_ipss.h). */
+                 if (ipss_ready && !opts->ipss_coupled) {
+                     double kappa_g = 1.0;
+-                    rt_ipss_kappa(&ipss_geo, lut_out->vza_deg[iv], raa_g,
+-                                  &kappa_g, NULL, NULL, NULL);
++                    if (fd_standard_active)
++                        kappa_g = fd_kappa[iv][ir];
++                    else
++                        rt_ipss_kappa(&ipss_geo, lut_out->vza_deg[iv], raa_g, &kappa_g, NULL, NULL, NULL);
+                     rho_I_g *= kappa_g; rho_Q_g *= kappa_g; rho_U_g *= kappa_g;
+                     if (fd_standard_active) {
+-                        fd_pi_l_over_f0[iv][ir][0] = kappa_g * I_TOA_g;
+-                        fd_pi_l_over_f0[iv][ir][1] = kappa_g * Q_TOA_g;
+-                        fd_pi_l_over_f0[iv][ir][2] = kappa_g * U_TOA_g;
++                        const double intensity[3] = {I_TOA_g, Q_TOA_g, U_TOA_g};
++                        double *row = fd_stokes[iv][ir];
++                        row[0] = kappa_g;
++                        for (int c = 0; c < 3; ++c) {
++                            const double *modes = fd_four_orders_grid[c][iv];
++                            double low = c == 2 ? rt_solver_reconstruct_phi_sin(modes, m_max, dphi_g)
++                                                : rt_solver_reconstruct_phi(modes, m_max, dphi_g);
++                            row[1+c] = kappa_g * intensity[c];
++                            row[4+c] = kappa_g * (intensity[c] - low);
++                        }
+                     }
+                     /* Diagnostic (env-gated, inert by default): dump kappa for
+                      * IPSS and for the literature "PSS" convention (spherical

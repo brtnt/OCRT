@@ -1,0 +1,565 @@
+{
+  "base_commit": "37c762effdc512f3ba125966769a82b4854afda2",
+  "platform": "Windows x86-64, MinGW-w64 GCC 16.2, RTX 5090 Laptop GPU",
+  "source": "Tracked files from git archive. M80C and coupled ocean tests used official SHA-256 verified local copies of the data-v1 and inelastic-2026-12-03 public release assets. The black Fresnel case and Rayleigh FD checks used only tracked optical input.",
+  "build": {
+    "target_arch": "native",
+    "variants": [
+      "general",
+      "inelastic",
+      "fd"
+    ],
+    "both_cpu_and_gpu": true
+  },
+  "native": [
+    {
+      "case": "rayleigh_555",
+      "argv": [
+        "--sza",
+        "40",
+        "--vza",
+        "30",
+        "--raa",
+        "90",
+        "--pressure",
+        "1013.25",
+        "--wind-speed",
+        "3",
+        "--surface",
+        "black_fresnel_ocean",
+        "--wavelength",
+        "555"
+      ],
+      "parsed_fields": 28,
+      "max_abs": 0.0,
+      "gpu_launches": {
+        "device": "NVIDIA GeForce RTX 5090 Laptop GPU",
+        "vectors": 28,
+        "scalars": 0
+      },
+      "cpu_toa": [
+        0.037715494864,
+        0.0065014961796,
+        -0.011211855199
+      ],
+      "gpu_toa": [
+        0.037715494864,
+        0.0065014961796,
+        -0.011211855199
+      ]
+    },
+    {
+      "case": "aerosol_555",
+      "argv": [
+        "--sza",
+        "40",
+        "--vza",
+        "30",
+        "--raa",
+        "90",
+        "--pressure",
+        "1013.25",
+        "--wind-speed",
+        "3",
+        "--surface",
+        "black_fresnel_ocean",
+        "--wavelength",
+        "555",
+        "--mie",
+        "inputs/M80C.mie",
+        "--aod-555",
+        "0.3"
+      ],
+      "parsed_fields": 28,
+      "max_abs": 0.0,
+      "gpu_launches": {
+        "device": "NVIDIA GeForce RTX 5090 Laptop GPU",
+        "vectors": 126,
+        "scalars": 0
+      },
+      "cpu_toa": [
+        0.058761155696,
+        0.0071509649372,
+        -0.012824208744
+      ],
+      "gpu_toa": [
+        0.058761155696,
+        0.0071509649372,
+        -0.012824208744
+      ]
+    },
+    {
+      "case": "coupled_ocean_443",
+      "argv": [
+        "--sza",
+        "40",
+        "--vza",
+        "30",
+        "--raa",
+        "90",
+        "--pressure",
+        "1013.25",
+        "--wind-speed",
+        "3",
+        "--surface",
+        "ocean",
+        "--wavelength",
+        "443",
+        "--water-model",
+        "ocrt",
+        "--ocrt-chl",
+        "0",
+        "--ocrt-tsm",
+        "0",
+        "--ocrt-adom440",
+        "0.1"
+      ],
+      "parsed_fields": 84,
+      "max_abs": 0.0,
+      "gpu_launches": {
+        "device": "NVIDIA GeForce RTX 5090 Laptop GPU",
+        "vectors": 99,
+        "scalars": 0
+      },
+      "cpu_toa": [
+        0.10607613862,
+        0.016846687987,
+        -0.029975629193
+      ],
+      "gpu_toa": [
+        0.10607613862,
+        0.016846687987,
+        -0.029975629193
+      ]
+    }
+  ],
+  "standard_fd": {
+    "wavelengths_nm": [
+      555,
+      687,
+      761
+    ],
+    "sza": 80,
+    "wind": 2,
+    "directions_per_band": 1221,
+    "all_netcdf_arrays_equal": {
+      "wind": true,
+      "wavelength": true,
+      "raa": true,
+      "vza": true,
+      "sza": true,
+      "F0": true,
+      "spectral_nodes": true,
+      "rho_I": true,
+      "rho_Q": true,
+      "rho_U": true,
+      "Ltoa_I": true,
+      "Ltoa_Q": true,
+      "Ltoa_U": true
+    }
+  },
+  "raman_330": {
+    "input_args": [
+      "--surface",
+      "ocean",
+      "--water-model",
+      "ocrt",
+      "--ocrt-chl",
+      "10",
+      "--ocrt-tsm",
+      "1",
+      "--ocrt-tsm-species",
+      "red_clay",
+      "--ocrt-adom440",
+      "0.05",
+      "--water-temperature",
+      "20",
+      "--water-salinity",
+      "38.4",
+      "--wind-speed",
+      "3",
+      "--sza",
+      "40",
+      "--vza",
+      "30",
+      "--raa",
+      "90",
+      "--pressure",
+      "1013.25",
+      "--aod-555",
+      "0",
+      "--debug-water-max-depth",
+      "30",
+      "--debug-water-tau-max-target",
+      "256",
+      "--debug-water-max-tau",
+      "256",
+      "--debug-water-n-layers",
+      "120",
+      "--n-mu-water",
+      "48",
+      "--water-m-max",
+      "6",
+      "--debug-water-max-orders",
+      "600",
+      "--ocrt-mie-truncation",
+      "--wavelength",
+      "330",
+      "--inelastic",
+      "raman",
+      "--inelastic-toa"
+    ],
+    "excitation_nm": [
+      291.0,
+      292.0,
+      293.0,
+      294.0,
+      295.0,
+      296.0,
+      297.0,
+      298.0,
+      299.0,
+      300.0,
+      301.0,
+      302.0,
+      303.0,
+      304.0
+    ],
+    "water_azimuth": 9600,
+    "coupled_toa_fields": 35,
+    "max_abs": 2.7755575615628914e-17,
+    "gpu_sos_launches": 3271
+  },
+  "operator": {
+    "finite_values": 12544,
+    "maximum_absolute_error": 5.551115123125783e-17,
+    "device": "NVIDIA GeForce RTX 5090 Laptop GPU",
+    "vector_launches": 14,
+    "scalar_launches": 14
+  },
+  "first_case": {
+    "command": "python scripts/run_quickstart.py [--gpu]",
+    "wavelength_nm": 555,
+    "surface": "black_fresnel_ocean",
+    "aod_555": 0.0,
+    "pressure_hPa": 1013.25,
+    "wind_m_s": 3,
+    "sza_vza_raa_deg": [
+      40,
+      30,
+      90
+    ],
+    "expected_TOA_rho_IQU": [
+      0.037715494864,
+      0.0065014961796,
+      -0.011211855199
+    ],
+    "result": "Freshly built CPU and GPU produced the same printed IQU, with a converged solution."
+  },
+  "high_precision_source_build": {
+    "native_crosscheck": {
+      "555": {
+        "nodes": 1,
+        "dir_per_node": 1221,
+        "max_abs_profile": 0.0,
+        "max_abs_kernel_output": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "687": {
+        "nodes": 7,
+        "dir_per_node": 1221,
+        "max_abs_profile": 0.0,
+        "max_abs_kernel_output": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "761": {
+        "nodes": 7,
+        "dir_per_node": 1221,
+        "max_abs_profile": 0.0,
+        "max_abs_kernel_output": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "moments": {
+        "max_abs": 0.0,
+        "shape": [
+          4,
+          2,
+          3
+        ]
+      },
+      "surface": {
+        "max_abs": 0.0,
+        "shape": [
+          2,
+          3,
+          3
+        ]
+      },
+      "single_wind_surface": {
+        "max_abs": 0.0,
+        "shape": [
+          2,
+          3,
+          3
+        ]
+      },
+      "rayleigh": {
+        "rt_rayleigh_tau_bodhaine1999_full": {
+          "value": 0.09352543051413506,
+          "max_abs": 0.0
+        },
+        "rt_molecular_us62_layer_fraction": {
+          "value": 0.3349318125483266,
+          "max_abs": 0.0
+        }
+      }
+    },
+    "against_archived_cpu": [
+      {
+        "wavelength_nm": 555.0,
+        "wind": 2.0,
+        "sza": 80.0,
+        "directions": 1221,
+        "nodes": 1,
+        "peak_abs_rho_IQU": [
+          9.394984790134231e-11,
+          9.511523513250353e-11,
+          1.4155343563970746e-15
+        ],
+        "peak_percent_of_local_ref_I": [
+          1.4896000537145655e-08,
+          1.5080775810433907e-08,
+          1.228891329338947e-12
+        ],
+        "netcdf_equal": true
+      },
+      {
+        "wavelength_nm": 687.0,
+        "wind": 2.0,
+        "sza": 80.0,
+        "directions": 1221,
+        "nodes": 7,
+        "peak_abs_rho_IQU": [
+          3.053757247073463e-11,
+          3.702361334179116e-11,
+          4.2674197509029455e-16
+        ],
+        "peak_percent_of_local_ref_I": [
+          1.473279323516192e-08,
+          1.7861971206320625e-08,
+          9.575165011835853e-13
+        ],
+        "netcdf_equal": true
+      },
+      {
+        "wavelength_nm": 761.0,
+        "wind": 2.0,
+        "sza": 80.0,
+        "directions": 1221,
+        "nodes": 7,
+        "peak_abs_rho_IQU": [
+          6.308321920389659e-14,
+          2.0724914839842512e-13,
+          1.0408340855860843e-17
+        ],
+        "peak_percent_of_local_ref_I": [
+          4.775718385083907e-10,
+          1.5713013479743459e-09,
+          9.858461749875477e-14
+        ],
+        "netcdf_equal": true
+      }
+    ],
+    "against_operational_gpu": [
+      {
+        "wavelength_nm": 555.0,
+        "wind": 2.0,
+        "sza": 80.0,
+        "directions": 1221,
+        "nodes": 1,
+        "peak_abs_rho_IQU": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "peak_percent_of_local_ref_I": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "netcdf_equal": true
+      },
+      {
+        "wavelength_nm": 687.0,
+        "wind": 2.0,
+        "sza": 80.0,
+        "directions": 1221,
+        "nodes": 7,
+        "peak_abs_rho_IQU": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "peak_percent_of_local_ref_I": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "netcdf_equal": true
+      },
+      {
+        "wavelength_nm": 761.0,
+        "wind": 2.0,
+        "sza": 80.0,
+        "directions": 1221,
+        "nodes": 7,
+        "peak_abs_rho_IQU": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "peak_percent_of_local_ref_I": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "netcdf_equal": true
+      }
+    ],
+    "cpu_only_against_archived_cpu": [
+      {
+        "wavelength_nm": 555.0,
+        "wind": 2.0,
+        "sza": 0.0,
+        "directions": 1221,
+        "nodes": 1,
+        "peak_abs_rho_IQU": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "peak_percent_of_local_ref_I": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "netcdf_equal": true
+      }
+    ]
+  },
+  "prior_operational_full_angle_benchmark": {
+    "device": "NVIDIA GeForce RTX 5090 Laptop GPU",
+    "model": "400-layer IPSSM(4), coarse, GPU 0, one process, six CPU threads",
+    "sza_vza_raa_wind_counts": [
+      35,
+      33,
+      37,
+      5
+    ],
+    "wavelengths_nm": [
+      555,
+      687,
+      761
+    ],
+    "cells": 641025,
+    "wall_seconds": 1671.6612315000002,
+    "per_band_wall_seconds_including_first_startup": {
+      "555": 142.68611699999929,
+      "687": 766.3542924000012,
+      "761": 761.6189359999989
+    },
+    "estimated_full_spectrum_hours": 36.65484139411021,
+    "estimation": "702 continuum, 15 O2 B, 34 O2 A wavelengths, using each representative band time and allowing for a single initialization and final NetCDF assembly. Full-spectrum duration is projected. Timings are from the previously deployed version on this GPU.",
+    "validation": {
+      "verified_sheets": 525,
+      "verified_cells": 641025,
+      "cpu_scope": "555 nm all geometry and winds; 687 and 761 nm SZA 80 deg, wind 2 m/s",
+      "cpu_comparisons": {
+        "555": {
+          "sheets": 175,
+          "max_abs_rho_IQU": [
+            1.729365539659966e-10,
+            1.7553626607824668e-10,
+            1.9891623070922293e-12
+          ],
+          "max_pct_of_local_cpu_I": [
+            1.9467462722777333e-08,
+            1.8381536862582675e-08,
+            4.370463226981318e-09
+          ],
+          "netcdf_different_values": {
+            "rho_I": 0,
+            "rho_Q": 4,
+            "rho_U": 0,
+            "Ltoa_I": 0,
+            "Ltoa_Q": 2,
+            "Ltoa_U": 0
+          }
+        },
+        "687": {
+          "sheets": 1,
+          "max_abs_rho_IQU": [
+            3.053757247073463e-11,
+            3.702361334179116e-11,
+            4.2674197509029455e-16
+          ],
+          "max_pct_of_local_cpu_I": [
+            1.473279323516192e-08,
+            1.7861971206320625e-08,
+            9.575165011835853e-13
+          ],
+          "netcdf_different_values": {
+            "rho_I": 0,
+            "rho_Q": 0,
+            "rho_U": 0,
+            "Ltoa_I": 0,
+            "Ltoa_Q": 0,
+            "Ltoa_U": 0
+          }
+        },
+        "761": {
+          "sheets": 1,
+          "max_abs_rho_IQU": [
+            6.308321920389659e-14,
+            2.0724914839842512e-13,
+            1.0408340855860843e-17
+          ],
+          "max_pct_of_local_cpu_I": [
+            4.775718385083907e-10,
+            1.5713013479743459e-09,
+            9.858461749875477e-14
+          ],
+          "netcdf_different_values": {
+            "rho_I": 0,
+            "rho_Q": 0,
+            "rho_U": 0,
+            "Ltoa_I": 0,
+            "Ltoa_Q": 0,
+            "Ltoa_U": 0
+          }
+        }
+      }
+    }
+  }
+}

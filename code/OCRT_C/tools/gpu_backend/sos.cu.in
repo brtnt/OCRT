@@ -1,0 +1,53 @@
+// Each thread integrates one outgoing ordinate at one level in both hemispheres.
+// The generated expressions below come directly from this checkout's CPU operator.
+extern "C" __global__ void sos_vector(int n, int levels, int skip,
+        const double *packed, const double *weights, const double *xdel, const double *ydel,
+        const double *I, const double *Q, const double *U,
+        double *JI, double *JQ, double *JU) {
+    const int index = blockIdx.x * blockDim.x + threadIdx.x;
+    if (index >= n * levels) return;
+    const int outgoing = index / levels + 1, level = index % levels;
+    const int directions = 2*n + 1, width = n + 1;
+    const unsigned long long row = (unsigned long long)level * directions;
+    const double *particle = packed + (unsigned long long)(outgoing-1)*36*width;
+    const double *molecular = particle + 18*width;
+    double I_out_up=0, I_out_down=0, Q_out_up=0, Q_out_down=0, U_out_up=0, U_out_down=0;
+    for (int incoming = 1; incoming <= n; ++incoming) {
+        const double quadrature_weight = weights[incoming];
+        if (skip && quadrature_weight == 0) continue;
+        const double x = xdel[level], y = ydel[level];
+        @VECTOR_COEFFICIENTS@
+        const double i_up = I[row+n+incoming], i_down = I[row+n-incoming];
+        const double q_up = Q[row+n+incoming], q_down = Q[row+n-incoming];
+        const double u_up = U[row+n+incoming], u_down = U[row+n-incoming];
+        @VECTOR_CONTRACTION@
+    }
+    if (outgoing == 1)
+        JI[row+n] = JQ[row+n] = JU[row+n] = __longlong_as_double(0x7ff8000000000000LL);
+    JI[row+n+outgoing]=I_out_up; JI[row+n-outgoing]=I_out_down;
+    JQ[row+n+outgoing]=Q_out_up; JQ[row+n-outgoing]=Q_out_down;
+    JU[row+n+outgoing]=U_out_up; JU[row+n-outgoing]=U_out_down;
+}
+
+extern "C" __global__ void sos_scalar(int n, int levels, int skip,
+        const double *packed, const double *weights, const double *xdel, const double *ydel,
+        const double *I, double *JI) {
+    const int index = blockIdx.x * blockDim.x + threadIdx.x;
+    if (index >= n * levels) return;
+    const int outgoing = index / levels + 1, level = index % levels;
+    const unsigned long long row = (unsigned long long)level*(2*n+1);
+    const double *p = packed + (unsigned long long)(outgoing-1)*4*(n+1);
+    const int width = n+1;
+    double up_sum = 0, down_sum = 0;
+    for (int incoming=1; incoming<=n; ++incoming) {
+        const double weight=weights[incoming];
+        if (skip && weight==0) continue;
+        const double same=xdel[level]*p[incoming]+ydel[level]*p[2*width+incoming];
+        const double cross=xdel[level]*p[width+incoming]+ydel[level]*p[3*width+incoming];
+        const double up=I[row+n+incoming], down=I[row+n-incoming];
+        up_sum += weight*(up*same+down*cross);
+        down_sum += weight*(up*cross+down*same);
+    }
+    if (outgoing==1) JI[row+n]=__longlong_as_double(0x7ff8000000000000LL);
+    JI[row+n+outgoing]=up_sum; JI[row+n-outgoing]=down_sum;
+}
