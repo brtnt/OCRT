@@ -9,6 +9,8 @@
 
 # unpublished manuscript (LaTeX, PDF, figures) — local only until publication
 /docs/paper/
+/docs/technical/README_MIGRATION_2026-08-04.md
+/docs/technical/workorders_2026-07/OCRT_paper_MIGRATION_2026-07-20.md
 
 # third-party code and data (not ours to redistribute): OSOAA (CNES) working copy,
 # RTSOS-derived driver files and benchmark inputs used for the IPSS cross-check

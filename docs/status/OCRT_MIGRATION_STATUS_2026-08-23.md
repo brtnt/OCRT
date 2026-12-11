@@ -31,7 +31,7 @@
 │  ├─ paper\             01_paper(논문 초안 docx·빌드스크립트) + figures
 │  ├─ technical\         fr631_handoff(계약문서·매니페스트), workorders_2026-07,
 │  │                     state_docs(04_STATE_DOCS), polarization_legacy_2026-08-04,
-│  │                     legacy_build_2026-08-04, README_MIGRATION_2026-08-04.md
+│  │                     legacy_build_2026-08-04
 │  └─ validation\        bugreports, sandbox_setup(샌드박스 설치검증 JSON)
 └─ _xfer\                전송용 임시 청크 — **이 폴더와 안의 파일 전부 삭제해도 된다**
 ```
