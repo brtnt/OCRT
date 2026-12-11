@@ -1,0 +1,31 @@
+OCRT C v1.11.1 — rebuilding the Windows executable
+=================================================
+September 5, 2026
+
+This patch corrected the missing phase-function weighting in IPSS κ for a mixed
+Rayleigh–aerosol atmosphere. Rayleigh-only output was bit-identical to the
+previous version. The change preserved the non-PSSA path. Set
+OCRT_IPSS_PROFILE_DUMP=<file> to save the new IPSS profile diagnostics.
+
+Changed files
+    src/rt_ipss.c
+    src/rt_ipss.h
+    src/rt_solver.c
+    tests/test_ipss_gates.c
+
+Build and verify
+    Follow REBUILD_WIN_v1.11_EN.txt to run code\OCRT_C\build_win.bat with
+    the default -march=x86-64-v3 target. The gate script is
+    scripts/run_ipss_gates.sh. To build and run the IPSS unit gates directly
+    from code\OCRT_C in Windows PowerShell with MinGW GCC on PATH, run
+
+        gcc -std=c11 -O2 -Isrc tests/test_ipss_gates.c src/rt_ipss.c -o build/test_ipss.exe -lm
+        .\build\test_ipss.exe
+
+    Check gates G-I0 through G-I4 for the final line "IPSS GATES: ALL PASS".
+
+Verification record
+    validation/ipss_2026-09-05/OCRT_IPSS_REPLACEMENT_RECORD_2026-09-05.md,
+    section 11.6.
+
+Korean translation: REBUILD_WIN_v1.11.1_KO.txt

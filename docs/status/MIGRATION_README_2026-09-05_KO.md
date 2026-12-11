@@ -38,7 +38,7 @@ repository root). Location of this document: `docs/status/` (moved from the repo
    `cd code/OCRT_C/inputs && sha256sum -c ../../../scripts/MIE_SHA256SUMS_data-v1.txt`.
 
 4. The Windows executable is built locally by the user: `code\OCRT_C\build_win.bat`
-   (`REBUILD_WIN_v1.11.1_KO.txt`). The local CPU (Core Ultra 9 275HX) has no AVX-512, so
+   ([Windows rebuild instructions](../../code/OCRT_C/REBUILD_WIN_v1.11.1_EN.txt)). The local CPU (Core Ultra 9 275HX) has no AVX-512, so
    `-march=x86-64-v3` is required; a `cascadelake` build dies with "Illegal instruction".
 
 ## 2. Current state (v1.11.1, 2026-09-05)
@@ -170,6 +170,14 @@ reset to the new `origin/main`.
    status document §1–§13 (raw FR631 convergence freeze, coupled-LUT state recovery, Rrs-Q
    reference physics, Chl/detritus end-to-end validation).
 6. Align the `V2_VERSION` string in `src/main.c` with the document version scheme.
+
+## 2026-12-03 coupled inelastic release
+
+Install data-v1 first, then apply the five versioned C hydrosol tables. See the [installation guide](../technical/OCRT_INELASTIC_INSTALL.md) and [operational comparison](../validation/gas_band_operational_2026-12-03/REVIEW_KO.md).
+
+## 2026-12-04 propagation of inelastic light to the top of the atmosphere
+
+For an existing inelastic run, add `--inelastic-toa` to calculate the top-of-atmosphere Stokes components I, Q and U and the irradiance returning to the ocean surface at the emission wavelength. The same optical tables apply. [Installation and build](../technical/OCRT_INELASTIC_INSTALL.md) · [Surface and TOA validation](../validation/inelastic_toa_2026-12-03/REVIEW_KO.md)
 
 ---
 
@@ -326,10 +334,9 @@ patches·매니페스트), `code/OCRT_Python`(코드·문서·테스트·소형 
 6. `src/main.c` `V2_VERSION` 문자열 정리(문서 버전 체계와 일치).
 
 
-## 2026-12-03 coupled inelastic release
+## 2026-12-03 비탄성 결합 계산 배포
 
-Install data-v1 first, then apply the five versioned C hydrosol tables. See the [installation guide](../technical/OCRT_INELASTIC_INSTALL.md) and [operational comparison](../validation/gas_band_operational_2026-12-03/REVIEW_KO.md).
-
+data-v1을 먼저 설치하고 C용 hydrosol 표 5개를 지정 버전으로 적용한다. [설치 방법](../technical/OCRT_INELASTIC_INSTALL.md) · [운영 조건 비교](../validation/gas_band_operational_2026-12-03/REVIEW_KO.md)
 
 ## 2026-12-04 비탄성광 대기상단 전파
 

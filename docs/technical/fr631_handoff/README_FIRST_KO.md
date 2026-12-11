@@ -1,5 +1,7 @@
 # OCRT 330–1100 nm FR631 spectral data handoff set (2026-08-20)
 
+[Read the English installation and integration guide](../../../code/OCRT_C/docs/OCRT_330_1100_FR631_INTEGRATION_GUIDE_EN.md).
+
 This set replaces the incomplete / reduced single ZIP of 2026-08-14. All 198 canonical Mie files
 were regenerated and verified, and every file satisfies the following contract.
 

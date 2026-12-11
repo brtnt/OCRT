@@ -1,19 +1,21 @@
 # OCRT user manual
 
-**LaTeX is the authoritative source.**
+Start with the [English user manual (PDF)](OCRT_Manual_EN.pdf). Its LaTeX chapters are the source for the published manual. For newer features, see the [Rayleigh LUT workflow](examples/RAYLEIGH_LUT_350_1100_EN.md) and the [coupled inelastic build and run guide](../technical/OCRT_INELASTIC_INSTALL.md).
 
 | Document | File |
 |---|---|
-| Korean PDF | [OCRT_Manual_KO.pdf](OCRT_Manual_KO.pdf) |
 | English PDF | [OCRT_Manual_EN.pdf](OCRT_Manual_EN.pdf) |
+| Korean PDF | [OCRT_Manual_KO.pdf](OCRT_Manual_KO.pdf) |
 | Sources and build instructions | [latex/README.md](latex/README.md) |
-| Korean entry point | [latex/ocrt_manual_ko.tex](latex/ocrt_manual_ko.tex) |
 | English entry point | [latex/ocrt_manual_en.tex](latex/ocrt_manual_en.tex) |
+| Korean entry point | [latex/ocrt_manual_ko.tex](latex/ocrt_manual_ko.tex) |
 | Executable examples | [examples/](examples/) |
+| Rayleigh LUT workflow | [Build the 350–1100 nm Rayleigh LUT](examples/RAYLEIGH_LUT_350_1100_EN.md) |
+| C solver reference | [Optical inputs, phase functions and output variables](../../code/OCRT_C/docs/README.md) |
 
 ## Updating
 
-Edit the corresponding chapters in `latex/ko/` and `latex/en/`, then run this command from the repository root. The build reads the LaTeX sources and stored figure data; it does not convert Markdown.
+Write and maintain the complete English chapter in `latex/en/`. Korean translation is optional for new documentation. When a translation exists in `latex/ko/`, update it alongside the English chapter. Run this command from the repository root to rebuild from the LaTeX sources and stored figure data.
 
 ```bash
 python docs/manual/latex/build.py
@@ -42,34 +44,36 @@ Detailed applications and the introduction and usage of code calling OCRT are co
 | D | C LUT example utility |
 | E | Environment-variable source index |
 
-The manual includes 12 vector figures for observation geometry, key options and output normalization, including an azimuth plot calculated with the C solver. The editable figures and plotted data are under `latex/figures/`. The 10 core examples and their runner are documented in Appendix C and [examples/README.md](examples/README.md).
+The manual includes 12 vector figures covering SZA, VZA and RAA, the sea surface, direct glint, pressure and gases, the AOD reference wavelength, water models, output grids and internal numerical resolution, and output levels and normalization. The editable figures and plotted data are under [latex/figures/](latex/figures/README.md). The azimuth plot uses C solver output and can be regenerated with [generate_figure_data.py](examples/generate_figure_data.py). Appendix C and the [examples guide](examples/README.md) describe the core examples and their runner.
 
-The current Appendix C and default runner catalogue contain **10 examples and 13 C invocations**. The [verification summary](examples/verification_core_examples.json) selects unchanged commands from execution records dated 2026-09-11; it does not claim new solver runs on 2026-09-12. Execution and output checks are distinct from establishing physical accuracy for all conditions.
+The current Appendix C and default runner catalogue contain **10 examples and 13 C invocations**: R01, R02, R07, R21, R26, R28, R36, R38, R39 and R40. The [verification summary](examples/verification_core_examples.json) selects unchanged commands from execution records dated 2026-09-11; it does not claim new solver runs on 2026-09-12. Execution and output checks are distinct from establishing physical accuracy for all conditions.
 
 The [review list](review/README.md) describes all original 40 examples. The other 30 are deferred and excluded from the current manual and default runner catalogue; add them after review. Original LaTeX, the full catalogue and the historical 49-invocation record are preserved under `review/recipes_2026-09-12/`. The `review/` directory is not a PDF build input.
 
 **OCRT RAA=180° is the direct-sunglint branch.** Read Chapter 1 to confirm the angle conversions and the sign of Stokes U.
 
-The source baseline is `54861c68e35ec5aaa3938fad53e93dc2dfa7eb1d`, C documentation release v1.11.1. The earlier numbered Markdown files and `03_environment_index.md` are retained as the initial draft record. Future updates belong in the LaTeX sources and rebuilt PDFs.
+The source baseline is `54861c68e35ec5aaa3938fad53e93dc2dfa7eb1d`, C documentation release v1.11.1. The original manual draft of 2026-09-11 used numbered Markdown files (`01_*.md` through `08_*.md`) and `03_environment_index.md`. Update the LaTeX sources and rebuild the PDFs for future editions.
 
 ---
 
 # OCRT 사용자 매뉴얼
 
-**수정 원본은 LaTeX이다.**
+[영문 사용자 매뉴얼 (PDF)](OCRT_Manual_EN.pdf)에서 시작한다. 배포하는 매뉴얼의 원본은 LaTeX로 작성한 각 장이다. 이후 추가된 기능은 [Rayleigh LUT 생성 방법](examples/RAYLEIGH_LUT_350_1100_KO.md)과 [비탄성 결합 모델 빌드·실행 안내](../technical/OCRT_INELASTIC_INSTALL.md)를 참조한다.
 
 | 문서 | 파일 |
 |---|---|
-| 한글판 PDF | [OCRT_Manual_KO.pdf](OCRT_Manual_KO.pdf) |
 | 영문판 PDF | [OCRT_Manual_EN.pdf](OCRT_Manual_EN.pdf) |
+| 한글판 PDF | [OCRT_Manual_KO.pdf](OCRT_Manual_KO.pdf) |
 | LaTeX 원본과 빌드 안내 | [latex/README.md](latex/README.md) |
-| 한글판 진입 파일 | [latex/ocrt_manual_ko.tex](latex/ocrt_manual_ko.tex) |
 | 영문판 진입 파일 | [latex/ocrt_manual_en.tex](latex/ocrt_manual_en.tex) |
+| 한글판 진입 파일 | [latex/ocrt_manual_ko.tex](latex/ocrt_manual_ko.tex) |
 | 실행 가능한 예시 | [examples/](examples/) |
+| Rayleigh LUT 생성 방법 | [350–1100 nm Rayleigh LUT 생성](examples/RAYLEIGH_LUT_350_1100_KO.md) |
+| C 계산기 참고 문서 | [광학 입력, 위상함수와 출력 변수](../../code/OCRT_C/docs/README.md) |
 
 ## 업데이트
 
-`latex/ko/`와 `latex/en/`에서 해당 장의 원본을 수정한다. 저장소 최상위에서 다음 명령을 실행하면 두 PDF를 각각 생성한다. 빌드는 LaTeX 원본과 저장된 그림 자료를 읽으며 Markdown 변환을 수행하지 않는다.
+`latex/en/`에서 해당 장의 내용을 영어로 빠짐없이 작성하고 유지한다. 새 문서의 한글 번역은 선택 사항이다. `latex/ko/`에 번역이 있으면 영문 수정과 함께 갱신한다. 저장소 최상위에서 다음 명령을 실행해 LaTeX 원본과 저장된 그림 자료로 PDF를 다시 생성한다.
 
 ```bash
 python docs/manual/latex/build.py

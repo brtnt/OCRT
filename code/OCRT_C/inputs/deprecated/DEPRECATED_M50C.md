@@ -1,3 +1,36 @@
+# M50C aerosol model: diagnostic use only
+
+M50C is excluded from formal aerosol validation pending reconstruction of its provenance. This decision was recorded on 2026-07-04 in v1.09, commit #3. The supporting user record, `M50C_POLICY_v0_9.md`, is held outside the package.
+
+## Why M50C was excluded
+
+1. The older 83-angle `M50C.mie` and the regenerated 361-angle table represent physically different models. The May 22 comparison gave bulk `Ext_Co` values of 0.0253 and 0.0366, respectively, and maximum P11 differences of 30–40%. Refining the angular spacing alone does not explain the difference.
+2. The numerical component fractions in `M50C.inp` disagree with the fractions in its comments. The intended composition is unresolved.
+3. The combined workbook mixes results from the 83-angle and 361-angle versions.
+4. The legacy Mie file contains only P11. The May 29 OSOAA session identified this limitation for vector validation.
+
+These discrepancies prevent identification of a definitive M50C reference. The exclusion concerns the input history and does not establish a defect in the model physics.
+
+## Aerosols used in formal validation
+
+The validated subset consists of T50, C50 and M80C. It matched the `MODELS` defaults in `ocrt_ac_lut.py` when checked on 2026-07-04.
+
+## Conditions for reinstatement
+
+1. Resolve whether the `.inp` fractions are number or volume fractions.
+2. Regenerate the 361-angle `M50C.mie`. The `vrt_solver` Mie generator is available and reproduced the `C50.inp` check with a reported difference of 0.0000%.
+3. Regenerate `M50C.ext`.
+4. Rerun the 6SV, OCRT and OSOAA reference calculations.
+5. Reintroduce M50C after verifying the provenance of the resulting inputs.
+
+## Solver and validation checks
+
+The files were moved from the production inputs to `inputs/deprecated/`. The solver rejects a `--mie` path containing `M50C` by default. Diagnostic runs require `OCRT_DEBUG=1`. The Tier 2 validation guidelines include a check that this restriction works.
+
+The check identifies the filename. Renaming a file breaks that association, so formal reinstatement depends on completing all five steps above.
+
+---
+
 # M50C — 공식 검증 제외 (diagnostic only), 영구 폐기 아님
 근거 문서: M50C_POLICY_v0_9.md (사용자 기록; 패키지 외부). 등재: 2026-07-04 (v1.09 커밋 #3).
 

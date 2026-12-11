@@ -20,7 +20,7 @@ For ocean runs with inelastic scattering, first install the optical tables and b
 
 The standard FD profile uses 40 atmospheric layers and the basic IPSS correction. The high-precision profile uses 400 layers for the plane SOS and directional κ calculation, a plane tolerance of 10⁻¹⁰, and a deterministic spherical correction through atmospheric order four. The remaining higher-order plane contribution is included. Both profiles produce all 33 VZAs and 37 RAAs per SZA/wind sheet. The black Fresnel boundary separates direct sunglint. O₃ and H₂O columns are zero, with nominal O₂, NO₂, CO₂ and CH₄. The default coarse oxygen treatment solves seven representative states per 1 nm band at 684–698 and 748–781 nm and one elsewhere.
 
-The following commands start in the **repository root**. The standard FD requires NumPy, SciPy, netCDF4 and threadpoolctl, plus the `ocrt_rayleigh_fd` worker from the general GPU build. This command previews a one-sheet standard FD run. Add `--run --outdir <directory>` to generate it. [Standard LUT settings and examples](../../../docs/manual/examples/RAYLEIGH_LUT_350_1100_KO.md)
+The following commands start in the **repository root**. The standard FD requires NumPy, SciPy, netCDF4 and threadpoolctl, plus the `ocrt_rayleigh_fd` worker from the general GPU build. This command previews a one-sheet standard FD run. Add `--run --outdir <directory>` to generate it. [Standard LUT settings and examples](../../../docs/manual/examples/RAYLEIGH_LUT_350_1100_EN.md)
 
 ```powershell
 python code/OCRT_Python/ocrt_native.py rayleigh-fd --bands 555 --szas 80 --winds 2 --workers 1

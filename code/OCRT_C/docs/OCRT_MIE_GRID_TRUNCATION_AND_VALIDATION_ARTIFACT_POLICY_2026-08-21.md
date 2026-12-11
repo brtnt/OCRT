@@ -1,3 +1,170 @@
+# OCRT Mie angular grids, truncation and validation artifacts
+
+**Version** 2026-08-21 Rev.1  
+**Applies to** the paired OCRT C and Python implementations, external validation against OSOAA and release packaging  
+**Decision status** APPROVED
+
+## 1. Physical treatment
+
+### 1.1 Exact FR631
+
+- The exact 631-point FR631 grid is the canonical angular representation.
+- Production and scientific reference calculations use **raw FR631 phase functions with broad truncation OFF**.
+- Controlled comparisons showed that broad truncation can transform a large fraction of particle scattering and change directional `Rrs/rrs` by several percent or more.
+- For the underwater Mie cases tested, a `0–0.005°` local cap reproduced the raw result to machine precision. It has no separate production option.
+
+### 1.2 Non-FR631
+
+Assess a non-FR631 grid using its forward-angle resolution.
+
+- **Recognized legacy 361×0.5° grid.** Warn that the forward peak may be under-resolved. Prefer regeneration on FR631. If regeneration is impossible, assess `--ocrt-mie-truncation` as an advanced fallback.
+- **Unknown or custom non-FR631 grid.** Classify it as `unvalidated` until the minimum positive angle, forward spacing, phase integrals and RT convergence have been checked. Point count alone does not establish resolution.
+- Readers require explicit selection to enable truncation.
+
+### 1.3 Broad truncation advanced mode
+
+Broad truncation is an advanced physics option selected by `--ocrt-mie-truncation` and gated by `OCRT_ADVANCED=1`. The canonical FR631 default is OFF.
+
+For a broad-truncation compatibility test, match all of the following in OCRT and the reference model.
+
+- truncation algorithm and `mu1/mu2/threshold`
+- coefficient `A`, forward fraction `f=A/2`
+- transformed `b`, `omega`, `tau`
+- `P11/P12/P33` and the vector moments
+- source-function correction
+- finite-column physical depth
+
+The following configurations invalidate the comparison.
+
+- OCRT raw / OSOAA broad
+- OCRT broad / OSOAA raw
+- OCRT broad auto-depth / OSOAA broad fixed-depth
+
+## 2. Option classes
+
+| Option | Class | Policy |
+|---|---|---|
+| `--ocrt-mie-truncation` | Advanced | Requires `OCRT_ADVANCED=1`. Default OFF. |
+| `--n-mu-water` | Advanced | Convergence control requiring `OCRT_ADVANCED=1` |
+| New controls used only for tests | Debug only | Use the `--debug-*` prefix and require `OCRT_DEBUG=1`. |
+
+Agree on new non-debug options and changes to defaults in advance.
+
+## 3. Runtime warnings
+
+### 3.1 Exact FR631
+
+- The reader emits no grid warning.
+- Command help and implementation comments identify raw phase functions with broad truncation OFF as the reference.
+
+### 3.2 Legacy 361
+
+Warn once per file per worker. Include these points.
+
+- The forward peak may be under-resolved.
+- Regeneration on FR631 is preferred.
+- Broad truncation is an advanced fallback that changes physical quantities.
+- Enabling truncation requires an explicit choice.
+
+### 3.3 Unknown non-canonical
+
+Report the following once per file per worker.
+
+- angle count
+- minimum positive angle
+- maximum adjacent-angle spacing at angles up to 20°
+- forward-angle adequacy is unvalidated
+- resolution cannot be determined from the designation “non-FR631” alone
+
+## 4. Synchronizing technical documentation and code comments
+
+Summarize every physical and numerical decision in a comment at the implementation site. Use `DOC-REF` to point to the full technical document.
+
+A physics change requires all four updates together.
+
+1. implementation
+2. implementation-site comment
+3. technical document
+4. regression/acceptance test
+
+Each implementation comment must identify the following.
+
+- equation or transform definition
+- defaults and activation conditions
+- applicability and limits
+- side effects and conditions for matching the reference
+- related document and section
+
+Keep large scatter plots, per-case tables, run logs and the full bibliography in the validation artifacts and technical documentation.
+
+## 5. Preserving scatter plots and source data
+
+### 5.1 Authoritative CSV
+
+Include the CSV used to generate each quantitative validation figure in the OCRT package.
+
+- Package every figure with its source data.
+- Map every PNG to its source CSV in `PLOT_DATA_MAP.csv`.
+- Record subsets, filters and transforms in the map or plotting script.
+- Keep the paired source CSVs, derived metrics CSVs, figures, plotting scripts, run configuration and hash manifest together in the campaign directory.
+
+### 5.2 Data updates
+
+Whenever reprocessing changes the data for a campaign, **regenerate and replace all six items together**.
+
+1. authoritative paired/source CSV
+2. metrics CSV
+3. all associated scatter and residual plots
+4. `PLOT_DATA_MAP.csv`
+5. campaign metadata
+6. SHA-256 manifest
+
+The package installer verifies the staging directory, then atomically replaces the campaign directory. Never replace individual CSVs or figures from a different revision.
+
+### 5.3 Package layout
+
+```text
+05_VALIDATION/artifacts/
+  README_KO.md
+  CAMPAIGN_INDEX.csv
+  <campaign_id>/
+    CAMPAIGN_METADATA.json
+    PLOT_DATA_MAP.csv
+    *.csv
+    *.png
+    repro/ or plotting scripts
+    SHA256SUMS.txt
+    ARTIFACT_MANIFEST.json
+```
+
+### 5.4 Release Gate
+
+Release validation artifacts must satisfy all the following conditions.
+
+- Every PNG has an entry in `PLOT_DATA_MAP.csv`.
+- Every CSV named in the map exists.
+- No orphan PNGs remain.
+- SHA-256 digests match.
+- Source data and figures have the same revision.
+- `audit_validation_artifacts.py` PASS
+
+## 6. P0 TODO
+
+1. Audit CLI options and classify them as production, advanced or debug only.
+2. raw FR631 reference convergence freeze
+3. Save the broad-truncation all-view coupled-LUT state and restore multi-geometry operation in a single run.
+4. Align the direct-beam/interface reference physics for `Rrs-Q`.
+5. Integrate the validation artifact audit into the release gate.
+
+## 7. Supporting validation campaigns
+
+- `2026-08-21_noatm_recheck`
+- `2026-08-21_forward_cap_control`
+- `2026-08-21_broad_truncation_match`
+- `2026-08-21_rayleigh_water_stage1`
+
+---
+
 # OCRT Mie 각도격자·truncation·검증 산출물 정책
 
 **문서 버전:** 2026-08-21 Rev.1  

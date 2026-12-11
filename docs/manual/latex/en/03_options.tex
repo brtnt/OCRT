@@ -168,7 +168,7 @@ Use only one AOD input form to avoid confusing reference wavelengths. Combining 
 
 In non-batch runs with AOD 0, you cannot also specify \texttt{-\allowbreak{}-\allowbreak{}mie}, \texttt{-\allowbreak{}-\allowbreak{}aer-\allowbreak{}h-\allowbreak{}km}, \texttt{-\allowbreak{}-\allowbreak{}aer-\allowbreak{}l-\allowbreak{}max}, or aerosol truncation options. For AOD>0, the default choices are the value kernel, physical-angle log10-linear forward-peak truncation, \texttt{L=\allowbreak{}80}, atmospheric Fourier \texttt{m=\allowbreak{}16}, and 400 atmospheric layers. Distinguish this default aerosol truncation from the underwater particle FR631 policy of truncation OFF by default.
 
-\texttt{T50}, \texttt{C50}, and \texttt{M80C} are the officially validated subset identified by the code. If a filename contains \texttt{M50C}, the current parser requires \texttt{OCRT\_\allowbreak{}DEBUG=\allowbreak{}1} and issues a diagnostic-use warning. See the \href{https://github.com/brtnt/OCRT/blob/54861c68e35ec5aaa3938fad53e93dc2dfa7eb1d/code/OCRT_C/inputs/deprecated/DEPRECATED_M50C.md}{M50C record} for the model's provenance issue.
+\texttt{T50}, \texttt{C50}, and \texttt{M80C} are the officially validated subset identified by the code. If a filename contains \texttt{M50C}, the current parser requires \texttt{OCRT\_\allowbreak{}DEBUG=\allowbreak{}1} and issues a diagnostic-use warning. See the \href{https://github.com/brtnt/OCRT/blob/main/code/OCRT_C/inputs/deprecated/DEPRECATED_M50C.md}{M50C record} for the model's provenance issue.
 
 \section{Common Underwater Model Inputs}
 \label{sec:auto:03_options:5}
@@ -299,7 +299,7 @@ Below, \texttt{-\allowbreak{}-\allowbreak{}ocrt-\allowbreak{}mie-\allowbreak{}*}
 \end{longtable}
 }
 
-The underwater FR631 scientific baseline is the raw phase function with \textbf{truncation OFF}. Broad truncation does more than change calculation speed: it changes b, single-scattering albedo, optical thickness, and source terms. Comparisons with another model must align truncation, physical depth, optical-property transformations, and source corrections as well as phase functions. See the \href{https://github.com/brtnt/OCRT/blob/54861c68e35ec5aaa3938fad53e93dc2dfa7eb1d/code/OCRT_C/docs/OCRT_MIE_GRID_TRUNCATION_AND_VALIDATION_ARTIFACT_POLICY_2026-08-21.md}{Mie/truncation policy} for the detailed baseline.
+The underwater FR631 scientific baseline is the raw phase function with \textbf{truncation OFF}. Broad truncation does more than change calculation speed: it changes b, single-scattering albedo, optical thickness, and source terms. Comparisons with another model must align truncation, physical depth, optical-property transformations, and source corrections as well as phase functions. See the \href{https://github.com/brtnt/OCRT/blob/main/code/OCRT_C/docs/OCRT_MIE_GRID_TRUNCATION_AND_VALIDATION_ARTIFACT_POLICY_2026-08-21.md}{Mie/truncation policy} for the detailed baseline.
 
 \clearpage
 \section{Angular Grids, Batches, and Output}

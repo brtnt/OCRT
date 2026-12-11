@@ -1,3 +1,75 @@
+# Worked example review
+
+Review date: 2026-09-12
+
+The manual retains **10 of the original 40 recipes** for first-time users. Together they cover atmospheric and ocean calculations, relative azimuth and polarization signs, the aerosol reference wavelength, water constituents and bulk inherent optical properties, lookup tables, batch output and numerical convergence. The other 30 recipes are archived for individual review, starting with variants of the core examples and diagnostics that require additional interpretation.
+
+The core set is **R01, R02, R07, R21, R26, R28, R36, R38, R39 and R40**. Running all ten makes **13 calls to the C executable**. R39 makes three calls, R40 makes two, and the other eight make one each. The batch call in R39 contains two wavelength states.
+
+Restoring a deferred recipe to the default run list or manual requires an individual assessment of its use, overlap and interpretation. The original R01–R40 identifiers are preserved for cross-references to earlier documentation, output files and verification records. The gaps in the current manual are intentional.
+
+## Purpose and status of the 40 recipes
+
+The table uses the comparison cases in the archived catalogue. When a deferred recipe uses another deferred recipe as its reference, review them together. I, Q and U are Stokes components. AOD is aerosol optical depth, IOP means inherent optical property, and TOA means top of atmosphere. SZA, VZA and RAA denote solar zenith, viewing zenith and relative azimuth angles.
+
+| ID | Calculation or comparison | Status | Interpretation and limits |
+| --- | --- | --- | --- |
+| R01 | Calculate reference TOA I/Q/U for molecular scattering at 555 nm over a black lower boundary with zero gas absorption and no aerosols. | Retained | This is the simplest atmospheric reference. Q and U can legitimately be negative. |
+| R02 | Change the RAA in R01 from 90° to 270° and check I/Q symmetry and U sign reversal in the mirror direction. | Retained | Tests OCRT's 0–360° RAA convention and polarization signs. |
+| R03 | Test whether U approaches zero in the 0° relative-azimuth principal plane over a black boundary. | Deferred | Geometry variant of R01/R02. Review with R04. I and Q can differ between the two principal planes. |
+| R04 | Calculate I/Q/U in the 180° relative-azimuth principal plane using the settings from R03. | Deferred | Paired with R03. The black boundary suppresses surface glint even in the glint direction. |
+| R05 | Set VZA to 0° in R01 to check azimuth and the polarization reference axis at nadir. | Deferred | Overlaps the nadir rows of R38. Changing the azimuth label at nadir still describes the same viewing ray. |
+| R06 | Change only VZA in R01 from 30° to 60° to compare scattering and attenuation along a longer viewing path. | Deferred | Basic geometry variant. A simple airmass multiplier is insufficient to convert the results. |
+| R07 | Calculate a Rayleigh reference over a rough Fresnel surface with black water, 5 m/s wind and direct sunglint separated. | Retained | Atmosphere–surface reference for the R38 LUT. The case excludes underwater radiative transfer and water-leaving light. |
+| R08 | Set wind in R07 to 0 m/s and evaluate the flat-surface limit away from the specular direction. | Deferred | Boundary variant of R07. Zero wind selects the flat-surface calculation directly. |
+| R09 | Increase wind in R07 from 5 to 10 m/s to compare the effect of the surface slope distribution. | Deferred | Wind sensitivity extension of R07. Directional reflectance can increase or decrease. |
+| R10 | Include direct sunglint in TOA reflectance over a rough surface at SZA = VZA = 40° and RAA = 180°. | Deferred | Review with R11. Subtract their total outputs to isolate the direct term. |
+| R11 | Repeat R10 with direct sunglint separated to measure the directly reflected, single-bounce contribution. | Deferred | Paired with R10. Other atmosphere–surface interactions persist after separation. |
+| R12 | Reduce pressure in R07 from 1013.25 to 900 hPa and compare molecular optical depth and TOA reflectance. | Deferred | Candidate pressure axis for the Rayleigh LUT. `tau_R` scales with pressure, while total reflectance need not scale exactly in proportion. |
+| R13 | Change only the wavelength in R07 from 555 to 443 nm to compare molecular scattering. | Deferred | Wavelength extension and original aerosol-free reference for R21. The output is monochromatic. |
+| R14 | Run the plane-parallel calculation at SZA 75° and VZA 70° with spherical correction off. | Deferred | Baseline for R15. R07 uses different geometry and cannot isolate the IPSS effect. |
+| R15 | Enable `--pssa` for the R14 scene and compare the IPSS correction. | Deferred | Paired with R14 and overlaps other IPSS examples. Coupled `surface ocean` does not support IPSS. |
+| R16 | Remove all six zero gas-column overrides in R07 and calculate absorption at 555 nm using the default `usstd76` columns. | Deferred | Save each gas column with the log. Older batch implementations may initialize the gases differently. |
+| R17 | Add 300 DU of ozone to R07, keeping the other five gas columns at zero, to isolate ozone absorption. | Deferred | Single-gas extension of R16. Ozone uses DU and other gases have their own column units. |
+| R18 | Compare water-vapour columns of 0 and 3 g/cm² at 940 nm with the other gases disabled. | Deferred | Two calls. The input is mass per unit area. The monochromatic calculation does not establish a validated band integral. |
+| R19 | At 760 nm, compare O₂ columns of 0 and 4.4 × 10²⁴ molecules/cm² to diagnose strong absorption. | Deferred | **Strong sensitivity to vertical layer count.** The 40-, 400- and 4000-layer results differ substantially even with `conv=1`. Validate vertical resolution independently before using this case as a production gas-correction reference. |
+| R20 | Compare the `usstd76` and `tropical` gas profiles at 760 nm with their native integrated columns. | Deferred | Both profile shape and total column change. Check vertical resolution as in R19. To isolate shape, prescribe the same six gas columns in both runs. |
+| R21 | Use M80C aerosol and AOD555 = 0.1 at 443 nm to compare AOD at the reference and calculation wavelengths. | Retained | Requires `M80C.mie`. AOD conversion uses the extinction-coefficient ratio. The difference from the aerosol-free run also includes interactions and numerical defaults specific to each calculation path. |
+| R22 | Change the R21 input from AOD555 = 0.1 to AOD865 = 0.1 to test the reference wavelength choice. | Deferred | Extends R21. The same numerical AOD at different reference wavelengths can represent different aerosol amounts. |
+| R23 | Change R21 from M80C to C50 at fixed AOD555 = 0.1 and compare the 443 nm outputs. | Deferred | Requires both aerosol files. The phase function, single-scattering albedo and spectral extinction can all change. |
+| R24 | Compare M80C at AOD555 = 0.1 and 0.2 with the same maximum of 40 successive scattering orders. | Deferred | Two calls. The 0.2 case failed to converge at the default 20 orders. Set ADVANCED and 40 orders in both runs and check convergence. |
+| R25 | Compare aerosol scale heights of 2 and 1 km at high zenith angles with IPSS and AOD555 fixed at 0.1. | Deferred | Two calls isolate sensitivity to the vertical distribution at fixed total AOD. |
+| R26 | Couple pure seawater at 20°C and salinity 35 g/kg to a molecular atmosphere and calculate water reflectance, IOPs and TOA components. | Retained | Ocean reference. Internal solar normalization is π. Use normalized outputs to compare with paths containing nonzero constituents, since raw `Lu` has a different normalization. |
+| R27 | Set pressure and all gas columns to zero in R26 and omit aerosols to calculate the ocean with zero atmospheric optical depth. | Deferred | Atmosphere-removal test. Zero pressure alone leaves gas absorption active. Sunlight and the air–water interface remain. |
+| R28 | Add CDOM absorption of 0.1 m⁻¹ at 440 nm to R26 and compare absorption and water reflectance at 555 nm. | Retained | CDOM adds no particle phase function. The path uses internal solar normalization of 1. Compare normalized quantities such as `Rrs` or reflectance with R26. |
+| R29 | Fix CDOM absorption at 0.1 m⁻¹ at 440 nm and compare spectral slopes of 0.014 and 0.020 nm⁻¹ at 555 nm. | Deferred | Two-call extension of R28. Above 440 nm, the steeper slope yields lower CDOM absorption. |
+| R30 | With TSM and CDOM at zero, calculate IOPs and water reflectance for Chl = 1 mg/m³ using the OCRT constituent path. | Deferred | **EAP phytoplankton scattering is disabled.** Chlorophyll-linked detritus scattering can remain, limiting interpretation as a complete species-specific phytoplankton simulation. |
+| R31 | Use mineral TSM of 0.5 g/m³ and `red_clay` with Chl and CDOM at zero to calculate the optical effect of red clay. | Deferred | Requires the phase table and mass-specific coefficient table. TSM specifies the mass of inorganic particles here. |
+| R32 | Keep the mineral concentration from R31, change species to `brown_earth` and compare IOPs and water reflectance. | Deferred | Review with R31. The comparison fixes mineral mass. The species' a, b and bb can change along with the phase function. |
+| R33 | Keep Chl = 1 mg/m³ from R30 and add detrital absorption of 0.01 m⁻¹ at 440 nm with a slope of 0.0109 nm⁻¹. | Deferred | The current interface requires positive Chl. Detrital scattering can remain even when detrital absorption is zero. |
+| R34 | Reduce water temperature in R26 from 20 to 5°C at fixed salinity and boundary refractive index 1.34 to compare pure-water IOP effects. | Deferred | Temperature sensitivity of R26. The temperature input leaves the explicitly prescribed boundary index fixed. |
+| R35 | Use Chl = 1 mg/m³ and TSM = CDOM = 0 in the CCRR constituent conversion and compare IOPs and water reflectance with R30. | Deferred | This path converts the inputs to OCRT IOPs and uses the OCRT solver. The same Chl can yield different IOPs. |
+| R36 | Supply total absorption a = 0.1, scattering b = 0.2 and backscattering bb = 0.005 m⁻¹ to calculate the coupled ocean. | Retained | Totals include pure water. Backscattering is part of b and adds no separate extinction. Multiple phase functions can share these a/b/bb values. |
+| R37 | Keep a and b from R36 fixed and increase bb from 0.005 to 0.01 m⁻¹ to test the backscattering ratio. | Deferred | Direct-IOP extension of R36. The result applies to the selected default phase construction. Other phase functions with the same bb/b can produce different results. |
+| R38 | Under R07 conditions, generate a 12-row, 13-column Rayleigh LUT CSV at VZA 0/30/60° and RAA 0/90/180/270°. | Retained | Small grid for writing and reading a LUT. The four nadir RAA rows share one ray. The grid does not establish operational angular resolution. |
+| R39 | Generate angular grids at 555 and 443 nm for CDOM-bearing seawater in separate runs and in one native batch, then compare corresponding outputs. | Retained | Three calls produce four CSV files, each with 12 rows and 60 columns. Explicit refractive index 1.34 and water quadrature 96 in all paths eliminate differences due to automatic settings and defaults. |
+| R40 | Increase atmospheric quadrature from 24 to 32 for R07 and water quadrature from 48 to 96 for R26. | Retained | Two calls. Compare each run with its own reference scene. Small changes for one state do not establish accuracy across other scenes. |
+
+## Archived source records
+
+These files preserve the original 40-example catalogue separately from the active run list.
+
+- [Original 40 recipes in English](recipes_2026-09-12/cookbook_40_en.tex)
+- [Original 40 recipes in Korean](recipes_2026-09-12/cookbook_40_ko.tex)
+- [Commands and inputs for all 40 recipes](recipes_2026-09-12/recipe_catalog_40.json)
+- [Run verification record for 2026-09-11](recipes_2026-09-12/verification_40_2026-09-11.json)
+
+The verification record shows that **49 calls to the C executable passed the basic checks** for all 40 recipes. Those checks covered successful execution, finite results, grid structure and convergence flags. Physical validity and production accuracy require further assessment. In particular, R19 and R20 require independent vertical-resolution checks under strong absorption. Any future reinstatement of R30 should document its scattering limitations.
+
+---
+
+## Korean supplement
+
 # 실행 예시 검토 목록
 
 검토 기준일: 2026-09-12

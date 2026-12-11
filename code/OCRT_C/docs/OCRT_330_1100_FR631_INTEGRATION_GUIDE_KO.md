@@ -1,5 +1,7 @@
 # OCRT 330–1100 nm FR631 분광자료 적용·통합 가이드
 
+[English integration guide](OCRT_330_1100_FR631_INTEGRATION_GUIDE_EN.md)
+
 **문서 버전:** 2026-08-20  
 **대상:** paired OCRT C/Python 본 개발 트리  
 **전제:** elastic OCRT, EAP 기본 비활성, Raman 제외

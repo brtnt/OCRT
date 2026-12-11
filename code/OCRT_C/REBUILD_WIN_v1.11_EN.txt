@@ -1,0 +1,48 @@
+OCRT v1.11 — rebuilding the Windows executable
+=============================================
+September 5, 2026
+
+This release standardized IPSS and referenced the view zenith angle (VZA) to
+the ground pixel. The Linux build and validation gates passed when the source,
+tests and validation results were prepared. The following procedure builds
+the corresponding Windows executable.
+
+Build on Windows
+----------------
+Open PowerShell (including Anaconda PowerShell Prompt) with MSYS2 MinGW64 GCC
+on PATH. Replace <LOCAL_ROOT> with the path to the checkout, then run
+
+    cd <LOCAL_ROOT>\code\OCRT_C
+    .\build_win.bat
+    Copy-Item -Force .\build\ocrt_x86-64-v3.exe .\build\ocrt.exe
+
+The script's default CPU target is -march=x86-64-v3 (AVX2). It produces
+build\ocrt_x86-64-v3.exe. In cmd.exe the equivalent copy command is
+
+    copy /Y build\ocrt_x86-64-v3.exe build\ocrt.exe
+
+CPU target and verification
+---------------------------
+The Intel Core Ultra 9 275HX used for the September 5 check lacks AVX-512.
+The Makefile's -march=cascadelake target produced "Illegal instruction" on
+that machine. Use the Windows script's x86-64-v3 default there. For a direct
+Linux make build on that CPU, run
+
+    make CFLAGS="-std=c11 -O3 -march=x86-64-v3 -ffp-contract=fast -fassociative-math -fno-signed-zeros -fno-trapping-math -DOCRT_FAST_KERNELS -fopenmp -Isrc"
+
+The release removed rt_pssa.c. The Windows build discovers source files
+recursively, so its file list requires no manual edit. After building, use
+the MSYS2 shell in code/OCRT_C to run the checks. All gates must pass.
+
+    bash scripts/run_ipss_gates.sh
+
+Changes affecting existing runs
+-------------------------------
+* --pssa enables IPSS. The release removed --pssa-mode. An older batch file
+  containing --pssa-mode exits with code 2.
+* --vza is the viewing zenith angle at the ground pixel (satellite L1B senz).
+  With --pssa, this corrected the old reference angle and increased ρ_I by
+  2.6–3.1% in the reported comparisons. Runs without --pssa retained their
+  previous output.
+
+Korean translation: REBUILD_WIN_v1.11_KO.txt

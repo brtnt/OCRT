@@ -1,17 +1,17 @@
 # OCRT manual: authoritative LaTeX source
 
-The Korean and English PDFs are built directly from LaTeX. **Edit the `.tex` chapter files, then rebuild.** The build does not read or convert the earlier Markdown drafts.
+The English and Korean PDFs are built directly from LaTeX. **Edit the `.tex` chapter files, then rebuild.** The build does not read or convert the earlier Markdown drafts.
 
 | File or directory | Purpose |
 |---|---|
-| `ocrt_manual_ko.tex` | Korean edition entry point and front matter |
 | `ocrt_manual_en.tex` | English edition entry point and front matter |
-| `ko/`, `en/` | Matching, editable chapter sources and appendices |
-| `ko/00_quick_start.tex`, `en/00_quick_start.tex` | Opening Quick start: minimal setup, one calculation and a 12-row LUT |
+| `ocrt_manual_ko.tex` | Korean edition entry point and front matter |
+| `en/`, `ko/` | Matching, editable chapter sources and appendices |
+| `en/00_quick_start.tex`, `ko/00_quick_start.tex` | Opening Quick start: minimal setup, one calculation and a 12-row LUT |
 | `common/preamble.tex` | Shared typography, tables, code layout and PDF navigation |
 | `figures/*.tex` | Editable TikZ/PGFPlots figures with shared Korean/English labels |
 | `figures/data/` | Actual C output and metadata used by the azimuth plot |
-| `ko/09_cookbook.tex`, `en/09_cookbook.tex` | Ten core worked examples in Appendix C |
+| `en/09_cookbook.tex`, `ko/09_cookbook.tex` | Ten core worked examples in Appendix C |
 | `build.py` | Three-pass XeLaTeX build, both editions by default |
 | `build/` | Local intermediate files and logs; ignored by the repository |
 
@@ -42,8 +42,8 @@ From this directory:
 
 ```bash
 python3 build.py
-python3 build.py --language ko
 python3 build.py --language en
+python3 build.py --language ko
 ```
 
 On Windows, from the repository root:
@@ -52,11 +52,11 @@ On Windows, from the repository root:
 python docs\manual\latex\build.py
 ```
 
-PDFs are written to `docs/manual/OCRT_Manual_KO.pdf` and `docs/manual/OCRT_Manual_EN.pdf`. Use `--out-dir PATH` to choose another destination. Build logs remain under `latex/build/ko/` and `latex/build/en/`. Check them for missing glyphs, undefined references and overfull boxes, and inspect rendered pages before publishing.
+PDFs are written to `docs/manual/OCRT_Manual_EN.pdf` and `docs/manual/OCRT_Manual_KO.pdf`. Use `--out-dir PATH` to choose another destination. Build logs remain under `latex/build/en/` and `latex/build/ko/`. Check them for missing glyphs, undefined references and overfull boxes, and inspect rendered pages before publishing.
 
 ## Updating the manual
 
-1. Edit the appropriate chapter in `ko/` and its matching English chapter in `en/`.
+1. Write or revise the full chapter in `en/`. Keep any existing translation in `ko/` aligned with the English chapter.
 2. Keep command names, output column names, units and numerical examples consistent across editions.
 3. If the source revision changes, update the baseline statements and verification scope in both entry points and chapters.
 4. Run `build.py` and inspect both PDFs. Commit the sources and PDFs together using the repository's normal publication workflow.
@@ -71,4 +71,4 @@ Appendix C is the authoritative explanation of the 10 retained examples (13 C in
 
 ## 한글 안내
 
-수정 원본은 `ko/`와 `en/`의 LaTeX 파일이다. 해당 장의 두 언어판을 수정한 뒤 `python build.py`를 실행하면 한글·영문 PDF가 각각 생성된다. 이전 Markdown 초안은 빌드 입력으로 사용하지 않는다. 공통 글꼴·여백·표·코드 스타일은 `common/preamble.tex`에서 관리한다.
+먼저 `en/`의 LaTeX 파일에 해당 장의 내용을 영어로 작성한다. `ko/`에 한글 번역이 있으면 함께 갱신한다. `python build.py`를 실행하면 영문·한글 PDF가 각각 생성된다. 이전 Markdown 초안은 빌드 입력으로 사용하지 않는다. 공통 글꼴·여백·표·코드 스타일은 `common/preamble.tex`에서 관리한다.

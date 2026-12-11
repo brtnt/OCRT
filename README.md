@@ -2,9 +2,9 @@
 
 Repository: https://github.com/brtnt/OCRT (public; academic and non-commercial license)
 
-**First simulation:** [Run a 555 nm polarized case from the repository root](QUICKSTART.md)
+[**OCRT user manual (English PDF)**](docs/manual/OCRT_Manual_EN.pdf) · [Documentation guide](docs/README.md) · [Manual LaTeX sources](docs/manual/latex/README.md) · [Korean translation (PDF)](docs/manual/OCRT_Manual_KO.pdf)
 
-**Documentation:** [directory guide](docs/README.md) · [Korean PDF](docs/manual/OCRT_Manual_KO.pdf) · [English PDF](docs/manual/OCRT_Manual_EN.pdf) · [LaTeX sources](docs/manual/latex/README.md)
+**First simulation:** [Run a 555 nm polarized case from the repository root](QUICKSTART.md)
 
 OCRT is a coupled atmosphere–ocean vector radiative transfer code for ocean-colour
 atmospheric correction (GOCI-II / GOCI-III). It solves the polarized radiative transfer
@@ -66,7 +66,7 @@ gcc -std=c11 -O3 -march=x86-64-v3 -ffp-contract=fast -fassociative-math -fno-sig
     -fno-trapping-math -DOCRT_FAST_KERNELS -fopenmp -Isrc $(find src -name '*.c') -o build/ocrt -lm
 ```
 
-Windows: `code\OCRT_C\build_win.bat` (see `REBUILD_WIN_v1.11.1_KO.txt`; uses `-march=x86-64-v3`).
+On Windows, run `code\OCRT_C\build_win.bat`. The script uses `-march=x86-64-v3`. [Windows rebuild instructions](code/OCRT_C/REBUILD_WIN_v1.11.1_EN.txt)
 
 Gates: `cd code/OCRT_C && bash scripts/run_ipss_gates.sh`. They run without Mie tables and must
 print `IPSS GATES: ALL PASS` and `IPSS REGRESSION: ALL PASS`.
@@ -98,9 +98,9 @@ algorithm for vector radiative transfer. *JQSRT* 282, 108132.
 
 저장소: https://github.com/brtnt/OCRT (공개, 학술·비상업 라이선스)
 
-**첫 실행:** [저장소 루트에서 555 nm 편광 한 장면 계산하기](QUICKSTART.md)
+[**OCRT 사용자 매뉴얼 (영문 PDF)**](docs/manual/OCRT_Manual_EN.pdf) · [문서 안내](docs/README.md) · [매뉴얼 LaTeX 원본](docs/manual/latex/README.md) · [한글 번역판 (PDF)](docs/manual/OCRT_Manual_KO.pdf)
 
-**문서:** [디렉토리 안내](docs/README.md) · [한글판 PDF](docs/manual/OCRT_Manual_KO.pdf) · [영문판 PDF](docs/manual/OCRT_Manual_EN.pdf) · [LaTeX 원본](docs/manual/latex/README.md)
+**첫 실행:** [저장소 루트에서 555 nm 편광 한 장면 계산하기](QUICKSTART.md)
 
 OCRT 는 해색 위성(GOCI-II / GOCI-III) 대기보정을 위한 대기–해양 결합 벡터 복사전달 코드다.
 연속차수산란(SOS) 방법으로 편광 복사전달 방정식을 푼다. 패키지는 두 부분으로 구성된다.
@@ -110,6 +110,8 @@ C 참조 구현과, 같은 물리를 배치 자료생산용으로 재현한 Pyth
 이전의 PSSA 방식은 삭제했다. 관측천정각은 지표 화소를 기준으로 하고, 혼합 대기에서는 보정계수 κ 를
 성분별 위상함수로 가중한다. 상세는 `docs/status/OCRT_MIGRATION_STATUS_2026-08-23.md` §14–§14.1 과
 `code/OCRT_C/validation/ipss_2026-09-05/OCRT_IPSS_REPLACEMENT_RECORD_2026-09-05.md` 를 참조한다.
+
+라만 산란, CDOM 형광 및 엽록소 형광을 계산할 때 기존 비탄성 실행 명령에 `--inelastic-toa`를 추가하면 대기상단에서의 방출광 Stokes 복사휘도와 해수면으로 돌아오는 조도를 구할 수 있다. [빌드 및 실행 방법](docs/technical/OCRT_INELASTIC_INSTALL.md)
 
 ## 저장소 구성
 
@@ -153,7 +155,7 @@ gcc -std=c11 -O3 -march=x86-64-v3 -ffp-contract=fast -fassociative-math -fno-sig
     -fno-trapping-math -DOCRT_FAST_KERNELS -fopenmp -Isrc $(find src -name '*.c') -o build/ocrt -lm
 ```
 
-Windows: `code\OCRT_C\build_win.bat` (`REBUILD_WIN_v1.11.1_KO.txt` 참조, `-march=x86-64-v3` 사용).
+Windows에서는 `code\OCRT_C\build_win.bat`를 실행한다. 이 스크립트는 `-march=x86-64-v3`을 사용한다. [Windows 재빌드 방법](code/OCRT_C/REBUILD_WIN_v1.11.1_KO.txt)
 
 게이트: `cd code/OCRT_C && bash scripts/run_ipss_gates.sh`. Mie 표 없이 실행되며
 `IPSS GATES: ALL PASS` 와 `IPSS REGRESSION: ALL PASS` 가 출력되어야 한다.
